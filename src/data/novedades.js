@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-11-30-recetas-pdf-y-consultas-duplicadas',
+    fecha: '2026-11-30',
+    tipo: 'correccion',
+    para: 'todos',
+    titulo: 'Recetas en PDF que se bloqueaban por error',
+    detalle: [
+      'Algunas recetas en PDF aparecían como *PDF bloqueado por seguridad* sin tener nada peligroso. Se corrigió el análisis: ahora solo se bloquean los PDF que realmente traen acciones peligrosas.',
+      'También se corrigió que, si el cliente mandaba varias cosas juntas (receta, audio, ubicación), a veces se le abrían *dos consultas a la vez* y los archivos quedaban repartidos entre ambas. Ahora todo llega a una sola consulta.'
+    ]
+  },
+  {
     id: '2026-11-14-conversion-en-puntos',
     fecha: '2026-11-14',
     tipo: 'mejora',

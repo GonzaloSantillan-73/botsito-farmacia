@@ -68,9 +68,29 @@ export const isSessionExpired = async (conversation) => {
   }
 };
 
+// Candado por teléfono: cuando el cliente manda varias cosas juntas (ej. un
+// PDF, un audio y la ubicación en el mismo segundo), Meta entrega cada una en
+// un webhook distinto y en paralelo. Sin esto, todos veían "no hay consulta
+// abierta" al mismo tiempo y cada uno creaba la suya: el cliente quedaba con
+// dos consultas simultáneas (cada una con su saludo, tomadas por sucursales
+// distintas) y los archivos repartidos entre ambas — una sucursal no veía la
+// receta que había quedado en la otra. Con el candado, el primero crea la
+// consulta y los siguientes esperan y la reutilizan.
+const candadosPorTelefono = new Map();
+
+export const findOrCreateSession = (clientPhone, clientName) => {
+  const clave = (clientPhone || '').replace(/\D/g, '').slice(-10) || clientPhone;
+  const anterior = candadosPorTelefono.get(clave) || Promise.resolve();
+  const actual = anterior.catch(() => {}).then(() => buscarOCrearSesion(clientPhone, clientName));
+  const cola = actual.catch(() => {});
+  candadosPorTelefono.set(clave, cola);
+  cola.then(() => { if (candadosPorTelefono.get(clave) === cola) candadosPorTelefono.delete(clave); });
+  return actual;
+};
+
 // Busca la última consulta del cliente. Si sigue activa, la reutiliza; si expiró o
 // está cerrada, la marca como 'finalizada' (si corresponde) y arranca una consulta nueva.
-export const findOrCreateSession = async (clientPhone, clientName) => {
+const buscarOCrearSesion = async (clientPhone, clientName) => {
   console.log('🔍 [DEBUG-SERVICE-SESSIONMANAGER] findOrCreateSession() — clientPhone:', clientPhone, 'clientName:', clientName);
   try {
     const last10 = clientPhone.slice(-10);
