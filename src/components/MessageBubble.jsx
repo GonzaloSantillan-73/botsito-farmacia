@@ -265,7 +265,7 @@ export function CitaMensaje({ citado, autor, onClick }) {
 // quotedMsg/quotedAuthor/onQuoteClick: si este mensaje responde a otro
 // (reply_to_wamid), el mensaje citado ya resuelto por ChatArea (null si no
 // está cargado). onReply: si está, se muestra el botón "Responder".
-export default function MessageBubble({ msg, onImageClick, onDownload, downloadingId, onTag, taggingId, statusIcon, canModerate, onPurgeFile, purgingId, quotedMsg, quotedAuthor, onQuoteClick, onReply }) {
+export default function MessageBubble({ msg, onImageClick, onDownload, downloadingId, onTag, taggingId, statusIcon, canModerate, onPurgeFile, purgingId, quotedMsg, quotedAuthor, onQuoteClick, onReply, sucursalNombre }) {
   const location = parseLocationMessage(msg);
   // Sólo tiene sentido buscar un link de Maps en mensajes de puro texto: si
   // ya hay un adjunto (imagen, documento, etc.), lo que diga message_text es
@@ -277,6 +277,7 @@ export default function MessageBubble({ msg, onImageClick, onDownload, downloadi
     <div id={`msg-${msg.id}`} className={`group flex items-center gap-2 ${msg.sender_type === 'client' ? 'justify-start' : 'justify-end'}`}>
       <div className={`relative max-w-[75%] rounded-lg p-3 shadow-sm ${msg.sender_type === 'client' ? 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-tl-none' : 'bg-[#D8FDD2] dark:bg-[#134D37] text-gray-900 dark:text-gray-100 rounded-tr-none'}`}>
         {msg.sender_type === 'bot' && <div className="text-[10px] font-bold uppercase opacity-70 mb-1">BOT</div>}
+        {msg.sender_type === 'agent' && sucursalNombre && <div className="text-[10px] font-bold uppercase opacity-70 mb-1">{sucursalNombre}</div>}
         {msg.reply_to_wamid && (
           <div className="mb-1.5">
             <CitaMensaje

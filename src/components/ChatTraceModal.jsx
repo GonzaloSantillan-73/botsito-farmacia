@@ -13,6 +13,7 @@ import AdminPasswordActionModal from './AdminPasswordActionModal';
 import { recortarNombre } from '../lib/recortarNombre';
 import { DatosConsultaContenido } from './DatosConsulta';
 import NotaInterna from './NotaInterna';
+import { useSucursalesDeMensajes } from '../lib/useSucursalesDeMensajes';
 
 // Trazabilidad de solo lectura de UNA consulta puntual: se abre desde el
 // modal de "Ver" de una barra de Métricas (ver MetricsBucketModal.jsx),
@@ -27,6 +28,7 @@ export default function ChatTraceModal({ conversation: conversacionInicial, onCl
   const [loading, setLoading] = useState(true);
   const [taggingId, setTaggingId] = useState(null);
   const soyAdmin = isAdminRole();
+  const sucursalesMsj = useSucursalesDeMensajes(conversation.id);
   const { purgeTarget, setPurgeTarget, handlePurgeFile } = usePurgeMedia(setMessages);
   useEffect(() => {
     let cancelled = false;
@@ -109,6 +111,7 @@ export default function ChatTraceModal({ conversation: conversacionInicial, onCl
                 canModerate={soyAdmin}
                 onPurgeFile={(m) => { setPurgeTarget(m); }}
                 purgingId={purgeTarget?.id}
+                sucursalNombre={sucursalesMsj.porMensaje[msg.id]}
               />
             ))
           )}

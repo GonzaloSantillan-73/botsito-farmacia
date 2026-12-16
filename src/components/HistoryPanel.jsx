@@ -40,6 +40,8 @@ const highlightMatches = (text, query) => {
   );
 };
 
+import { useSucursalesDeMensajes } from '../lib/useSucursalesDeMensajes';
+
 export default function HistoryPanel({ clientPhone, clientName, currentConversationId, onClose }) {
   const [pastConversations, setPastConversations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,6 +51,7 @@ export default function HistoryPanel({ clientPhone, clientName, currentConversat
   const [searchQuery, setSearchQuery] = useState('');
   const [taggingId, setTaggingId] = useState(null);
   const soyAdmin = isAdminRole();
+  const sucursalesMsj = useSucursalesDeMensajes(selectedConv?.id);
   const { purgeTarget, setPurgeTarget, handlePurgeFile } = usePurgeMedia(setSelectedMessages);
 
   useEffect(() => {
@@ -188,6 +191,7 @@ export default function HistoryPanel({ clientPhone, clientName, currentConversat
                   <div key={msg.id} className={`flex ${msg.sender_type === 'client' ? 'justify-start' : 'justify-end'}`}>
                     <div className={`max-w-[70%] rounded-lg px-3 py-2 text-sm shadow-sm ${msg.sender_type === 'client' ? 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100' : 'bg-[#D8FDD2] dark:bg-[#134D37] text-gray-900 dark:text-gray-100'}`}>
                       {msg.sender_type === 'bot' && <div className="text-[10px] font-bold uppercase opacity-70 mb-1">BOT</div>}
+                      {msg.sender_type === 'agent' && sucursalesMsj.porMensaje[msg.id] && <div className="text-[10px] font-bold uppercase opacity-70 mb-1">{sucursalesMsj.porMensaje[msg.id]}</div>}
                       {location && (
                         <LocationCard lat={location.lat} lng={location.lng} label={location.name || location.address} senderType={msg.sender_type} />
                       )}

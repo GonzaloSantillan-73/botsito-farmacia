@@ -4,6 +4,7 @@ import { adminFetch, isAdminRole } from '../lib/adminAuth';
 import { withSucursalesHistorial } from '../lib/clientUtils';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import StarRating from './StarRating';
+import { useSucursalesDeMensajes } from '../lib/useSucursalesDeMensajes';
 import { formatMoney, formatEnvio, formatDuracion } from './SortableDetailTable';
 
 // Una fila de datos (etiqueta a la izquierda, valor a la derecha).
@@ -46,6 +47,7 @@ export function DatosConsultaContenido({ c, editable = false, onActualizada }) {
     });
     return () => { cancelado = true; };
   }, [c.id]);
+  const sucursalesMsj = useSucursalesDeMensajes(c.id, c.msjsSucursal);
   const fechaInicio = c.fecha ? new Date(c.fecha) : null;
 
   return (
@@ -55,6 +57,9 @@ export function DatosConsultaContenido({ c, editable = false, onActualizada }) {
         <Dato label="Demora en responder">{formatDuracion(c.demoraInicialMs)}</Dato>
         <Dato label="Duración">{formatDuracion(c.duracionTotalMs)}</Dato>
         <Dato label="Mensajes">{c.msjsCliente != null ? `${c.msjsCliente} cliente · ${c.msjsBot ?? 0} bot · ${c.msjsSucursal ?? 0} sucursal` : '—'}</Dato>
+        {sucursalesMsj.conteo.map(s => (
+          <Dato key={s.nombre} label={<span className="pl-3">· {s.nombre}</span>}>{s.cantidad} {s.cantidad === 1 ? 'mensaje' : 'mensajes'}</Dato>
+        ))}
       </Bloque>
 
       <Bloque titulo="Sucursales que la atendieron">

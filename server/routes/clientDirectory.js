@@ -126,6 +126,45 @@ router.get('/consulta-detalle', async (req, res) => {
   }
 });
 
+// Qué sucursal mandó cada mensaje de UNA consulta (la que la tenía en el
+// momento del envío, desde mensajes_enviados) y cuántos mensajes mandó cada
+// una. Mismas reglas de acceso que /consulta-detalle.
+router.get('/consulta-sucursales', async (req, res) => {
+  const { id } = req.query;
+  if (!/^[0-9a-f-]{36}$/i.test(id || '')) {
+    return res.status(400).json({ error: 'Falta el id de la consulta.' });
+  }
+  try {
+    const { data: conv, error: errConv } = await supabase.from('conversations').select('client_phone, sucursal_id, sucursales!sucursal_id(nombre)').eq('id', id).maybeSingle();
+    if (errConv) throw errConv;
+    if (!conv) return res.status(404).json({ error: 'No se encontró la consulta.' });
+    if (req.admin.role !== 'admin') {
+      const permitidas = await obtenerHistorialClienteParaChat({ clientPhone: conv.client_phone, sucursalId: req.admin.sucursalId });
+      if (!permitidas.some(c => c.id === id)) return res.status(403).json({ error: 'No tenés acceso a esta consulta.' });
+    }
+
+    const { data, error } = await supabase.from('mensajes_enviados')
+      .select('message_id, sucursal_nombre, sucursal_id')
+      .eq('conversation_id', id).eq('sender_type', 'agent').eq('fallido', false)
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+
+    const nombreActual = conv.sucursales?.nombre || null;
+    const porMensaje = {};
+    const conteo = new Map();
+    for (const r of data || []) {
+      const nombre = r.sucursal_nombre || nombreActual;
+      if (!nombre) continue;
+      if (r.message_id) porMensaje[r.message_id] = nombre;
+      conteo.set(nombre, (conteo.get(nombre) || 0) + 1);
+    }
+    res.status(200).json({ porMensaje, conteo: [...conteo].map(([nombre, cantidad]) => ({ nombre, cantidad })) });
+  } catch (error) {
+    console.error('❌ [DEBUG-ROUTES-CLIENTDIRECTORY] GET /consulta-sucursales - error:', error);
+    res.status(500).json({ error: error.message || 'No se pudo obtener las sucursales de los mensajes.' });
+  }
+});
+
 router.post('/messages-search', async (req, res) => {
   console.log('🔍 [DEBUG-ROUTES-CLIENTDIRECTORY] POST', req.originalUrl, '— method:', req.method, 'path:', req.path);
   console.log('🔍 [DEBUG-ROUTES-CLIENTDIRECTORY] params:', req.params, 'query:', req.query, 'body:', req.body);

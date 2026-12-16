@@ -12,6 +12,7 @@ import { STATUS_BADGES } from './Sidebar';
 import CloseChatModal from './CloseChatModal';
 import ReturnToQueueModal from './ReturnToQueueModal';
 import MessageBubble, { CitaMensaje } from './MessageBubble';
+import { useSucursalesDeMensajes } from '../lib/useSucursalesDeMensajes';
 import NotaInterna from './NotaInterna';
 import MediaGalleryModal from './MediaGalleryModal';
 import AdminPasswordActionModal from './AdminPasswordActionModal';
@@ -404,6 +405,7 @@ ${bloque}` : bloque));
   // Mensajes salientes de esta consulta (no del historial completo): desde el
   // 1/10/2026 Meta cobra cada mensaje que sale del número, sea del bot o de la
   // sucursal. Los que fallaron (estado 'error') no llegaron a Meta y no se cobran.
+  const sucursalesMsj = useSucursalesDeMensajes(activeConversation?.id, (messages || []).filter(m => m.sender_type === 'agent').length);
   const enviadosBot = (messages || []).filter(m => m.sender_type === 'bot' && m.estado !== 'error').length;
   const enviadosSucursal = (messages || []).filter(m => m.sender_type === 'agent' && m.estado !== 'error').length;
 
@@ -878,6 +880,7 @@ ${bloque}` : bloque));
                       quotedAuthor={msg.reply_to_wamid ? autorDeCita(mensajesPorWamid.get(msg.reply_to_wamid)) : null}
                       onQuoteClick={irAMensaje}
                       onReply={puedeResponder ? handleResponderA : null}
+                      sucursalNombre={sucursalesMsj.porMensaje[msg.id]}
                     />
                   )}
                 </React.Fragment>
