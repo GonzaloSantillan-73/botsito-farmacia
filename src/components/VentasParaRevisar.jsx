@@ -21,7 +21,8 @@ const sinMontos = (r) => r.subtotal == null || r.montoTotal == null;
 const FILTROS = [
   { id: 'todas', label: 'Todas', cumple: (r) => sinComprobante(r) || sinMontos(r) },
   { id: 'comprobante', label: 'Sin comprobante', cumple: sinComprobante },
-  { id: 'montos', label: 'Sin subtotal o total', cumple: sinMontos }
+  { id: 'montos', label: 'Sin subtotal o total', cumple: sinMontos },
+  { id: 'resueltas', label: 'Resueltas', cumple: (r) => !sinComprobante(r) && !sinMontos(r) }
 ];
 
 const claseFecha = 'px-2 py-1.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500';
@@ -118,7 +119,7 @@ export default function VentasParaRevisar() {
         <div className="text-sm text-rose-600 py-10 text-center">{error}</div>
       ) : visibles.length === 0 ? (
         <div className="text-sm text-gray-400 py-10 text-center bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-800">
-          No hay ventas para revisar en el rango elegido.
+          {filtro === 'resueltas' ? 'No hay ventas resueltas en el rango elegido.' : 'No hay ventas para revisar en el rango elegido.'}
         </div>
       ) : (
         <div className="w-full max-h-[400px] overflow-auto scrollbar-thin border border-gray-200 dark:border-gray-700 rounded-xl">
@@ -147,6 +148,7 @@ export default function VentasParaRevisar() {
                     <div className="flex flex-wrap gap-1">
                       {sinComprobante(r) && <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400">Comprobante</span>}
                       {sinMontos(r) && <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-400">{r.montoTotal == null ? 'Subtotal y total' : 'Subtotal'}</span>}
+                      {!sinComprobante(r) && !sinMontos(r) && <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400">Resuelta</span>}
                     </div>
                   </td>
                 </tr>
