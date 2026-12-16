@@ -44,7 +44,7 @@ export default function Paginador({ pag, className = '' }) {
   const desde = paginaActual * pageSize + 1;
   const hasta = Math.min((paginaActual + 1) * pageSize, total);
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs text-gray-500 dark:text-gray-400 ${className}`}>
+    <div className={`flex flex-wrap items-center justify-center gap-x-6 gap-y-2 px-3 py-2 text-xs text-gray-500 dark:text-gray-400 ${className}`}>
       <div className="flex items-center gap-2">
         <select
           value={pageSize}

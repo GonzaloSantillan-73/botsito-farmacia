@@ -190,7 +190,7 @@ export default function SortableDetailTable({ rows, onRowClick, initialSortKey =
       </table>
     </div>
     {pageSize ? (
-      <div className="flex items-center justify-between gap-3 mt-3 text-xs text-gray-500 dark:text-gray-400">
+      <div className="flex items-center justify-center gap-6 mt-3 text-xs text-gray-500 dark:text-gray-400">
         <span>{desde}–{hasta} de {sortedRows.length}</span>
         <div className="flex items-center gap-2">
           <button className={btnPag} disabled={paginaActual === 0} onClick={() => setPage(paginaActual - 1)}>Anterior</button>
