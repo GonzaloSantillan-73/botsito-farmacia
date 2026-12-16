@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, CheckCircle2, PackageSearch, Truck, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import { CreditCard, CheckCircle2, PackageSearch, Truck, AlertTriangle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { adminFetch } from '../lib/adminAuth';
 
@@ -46,7 +46,6 @@ export default function OrderStatusPanel({ activeConversation, handleSendMessage
   const [updatingKey, setUpdatingKey] = useState(null);
   const [alias, setAlias] = useState('');
   const [titular, setTitular] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
     adminFetch('/api/admin/quick-replies')
@@ -128,24 +127,19 @@ export default function OrderStatusPanel({ activeConversation, handleSendMessage
 
   return (
     <div className={`p-6 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 ${esModoBot ? 'opacity-60' : ''}`}>
-      <button
-        onClick={() => { const next = !isOpen; setIsOpen(next); }}
-        disabled={esModoBot}
+      {/* Siempre abierto: no se puede plegar. Sólo queda oculto mientras el
+          bot atiende solo el chat. */}
+      <div
         title={esModoBot ? 'El bot todavía está atendiendo este chat: tomá la consulta para poder cargar el estado del pedido.' : undefined}
-        className={`w-full flex items-center justify-between text-left mb-2 outline-none group ${esModoBot ? 'cursor-not-allowed' : ''}`}
+        className={`w-full flex items-center justify-between text-left mb-2 ${esModoBot ? 'cursor-not-allowed' : ''}`}
       >
         <h3 className="text-md font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
           <Truck size={18} className="text-teal-600 dark:text-teal-400" />
           Estado del Pedido
         </h3>
-        {isOpen && !esModoBot ? (
-          <ChevronUp size={18} className="text-gray-400 dark:text-gray-500 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors" />
-        ) : (
-          <ChevronDown size={18} className="text-gray-400 dark:text-gray-500 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors" />
-        )}
-      </button>
+      </div>
 
-      {isOpen && !esModoBot && (
+      {!esModoBot && (
         <div className="animate-fade-in-up mt-3">
           <div className="flex items-center gap-2 mb-4 text-xs">
             <span className={`px-2 py-1 rounded-full font-medium ${pagoBadge.className}`}>Pago: {pagoBadge.label}</span>
