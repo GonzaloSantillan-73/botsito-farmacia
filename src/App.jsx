@@ -153,6 +153,21 @@ function App() {
   
   const [messages, setMessages] = useState([]);
   const [messageInput, setMessageInput] = useState('');
+
+  // Esc cierra la conversación abierta (no la finaliza): vuelve a la pantalla
+  // "Seleccioná una conversación", o al Directorio si el chat se abrió desde ahí.
+  // Si hay un visor de imagen u otro panel que ya usa Esc, éste tiene prioridad.
+  const [modalImage, setModalImage] = useState(null);
+  useEffect(() => {
+    if (!activeConversation) return;
+    const alTeclear = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (modalImage || document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+      salirDeConversacionEliminada();
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [activeConversation, modalImage]);
   
   const [activePrescription, setActivePrescription] = useState(null);
   const [prescriptionNotes, setPrescriptionNotes] = useState('');
@@ -160,7 +175,6 @@ function App() {
   
   // UI States
   const [loading, setLoading] = useState(true);
-  const [modalImage, setModalImage] = useState(null);
   // En móvil, la ficha/cotizador (ValidationPanel) no entra en pantalla junto
   // al chat: se abre como overlay a demanda y se cierra sola al cambiar de
   // conversación (en desktop es siempre visible y esto no tiene efecto).
