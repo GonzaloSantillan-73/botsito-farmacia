@@ -49,6 +49,8 @@ export default function MetricsTable() {
   // sólo refresca los paneles de conversión/satisfacción).
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const [pageSize, setPageSize] = useState(10);
+
   const [exporting, setExporting] = useState(false);
   const [exported, setExported] = useState(false);
   const [exportError, setExportError] = useState('');
@@ -155,6 +157,14 @@ export default function MetricsTable() {
         </div>
 
         <div className="flex items-start gap-2">
+          <select
+            value={pageSize}
+            onChange={(e) => setPageSize(Number(e.target.value))}
+            title="Filas por página"
+            className="h-[38px] px-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
+          >
+            {[10, 20, 30, 40, 50, 100].map(n => <option key={n} value={n}>{n} por página</option>)}
+          </select>
           <button
             onClick={handleActualizar}
             disabled={loading}
@@ -189,6 +199,7 @@ export default function MetricsTable() {
       ) : (
         <SortableDetailTable
           rows={rows}
+          pageSize={pageSize}
           onRowClick={(row) => { setConversacionAbierta(row); }}
           scrollContainerClassName="w-full max-h-[350px] overflow-auto scrollbar-thin border border-gray-200 dark:border-gray-700 rounded-xl"
         />

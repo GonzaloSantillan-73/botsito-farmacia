@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ArrowUpDown, ArrowUp, ArrowDown, FileText } from 'lucide-react';
 import StarRating from './StarRating';
 import { recortarNombre } from '../lib/recortarNombre';
@@ -103,7 +103,7 @@ export const DETAIL_COLUMNS = [
 // ocultarColumnas: keys de DETAIL_COLUMNS que no se muestran (ej. en la lista
 // de "Ventas concretadas" de Métricas, donde importan los montos y no las
 // duraciones ni la cantidad de mensajes).
-export default function SortableDetailTable({ rows, onRowClick, initialSortKey = 'fecha', initialSortDir = 'desc', scrollContainerClassName = 'overflow-x-auto scrollbar-thin border border-gray-200 dark:border-gray-700 rounded-xl', ocultarColumnas = [] }) {
+export default function SortableDetailTable({ rows, onRowClick, initialSortKey = 'fecha', initialSortDir = 'desc', scrollContainerClassName = 'overflow-x-auto scrollbar-thin border border-gray-200 dark:border-gray-700 rounded-xl', ocultarColumnas = [], pageSize = 0 }) {
   const columnas = DETAIL_COLUMNS.filter(c => !ocultarColumnas.includes(c.key));
 
   const [sortKey, setSortKey] = useState(initialSortKey);
@@ -135,7 +135,21 @@ export default function SortableDetailTable({ rows, onRowClick, initialSortKey =
     });
   }, [rows, sortKey, sortDir]);
 
+  // Paginación opcional (pageSize): se ordena todo y recién después se corta,
+  // así el orden vale para todo el rango y no sólo para la página visible.
+  const [page, setPage] = useState(0);
+  const totalPaginas = pageSize ? Math.max(1, Math.ceil(sortedRows.length / pageSize)) : 1;
+  const paginaActual = Math.min(page, totalPaginas - 1);
+  // Depende de rows.length (no de rows) para que editar una fila desde el
+  // modal no te devuelva a la página 1.
+  useEffect(() => { setPage(0); }, [rows.length, sortKey, sortDir, pageSize]);
+  const filasVisibles = pageSize ? sortedRows.slice(paginaActual * pageSize, (paginaActual + 1) * pageSize) : sortedRows;
+  const desde = sortedRows.length === 0 ? 0 : paginaActual * pageSize + 1;
+  const hasta = Math.min((paginaActual + 1) * pageSize, sortedRows.length);
+  const btnPag = 'px-3 py-1 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:hover:bg-transparent';
+
   return (
+    <div>
     <div className={scrollContainerClassName}>
       <table className="min-w-full text-sm">
         <thead className="sticky top-0 z-10">
@@ -159,7 +173,7 @@ export default function SortableDetailTable({ rows, onRowClick, initialSortKey =
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-          {sortedRows.map(row => (
+          {filasVisibles.map(row => (
             <tr
               key={row.id}
               onClick={() => { onRowClick && onRowClick(row); }}
@@ -174,6 +188,17 @@ export default function SortableDetailTable({ rows, onRowClick, initialSortKey =
           ))}
         </tbody>
       </table>
+    </div>
+    {pageSize ? (
+      <div className="flex items-center justify-between gap-3 mt-3 text-xs text-gray-500 dark:text-gray-400">
+        <span>{desde}–{hasta} de {sortedRows.length}</span>
+        <div className="flex items-center gap-2">
+          <button className={btnPag} disabled={paginaActual === 0} onClick={() => setPage(paginaActual - 1)}>Anterior</button>
+          <span>Página {paginaActual + 1} de {totalPaginas}</span>
+          <button className={btnPag} disabled={paginaActual >= totalPaginas - 1} onClick={() => setPage(paginaActual + 1)}>Siguiente</button>
+        </div>
+      </div>
+    ) : null}
     </div>
   );
 }
