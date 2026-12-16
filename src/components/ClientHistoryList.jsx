@@ -6,6 +6,7 @@ import { recortarNombre } from '../lib/recortarNombre';
 import { adminFetch } from '../lib/adminAuth';
 import { renderWhatsAppText } from '../lib/whatsappFormat';
 import StarRating from './StarRating';
+import Paginador, { usePaginacion } from './Paginador';
 
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -63,7 +64,13 @@ export default function ClientHistoryList({
   // servidor y arranca en el día de hoy). Sin esto, el filtro vive acá
   // adentro y se aplica sobre lo ya cargado (ficha de un cliente).
   fechas,
-  onFechasChange
+  onFechasChange,
+  // Paginación opcional (selector de cantidad por página + Anterior/Siguiente).
+  // paginacionInicial / onPaginacionChange permiten al padre recordar la página
+  // para restaurarla al volver de un chat.
+  paginar = false,
+  paginacionInicial,
+  onPaginacionChange
 }) {
   const [dateFromInterno, setDateFromInterno] = useState('');
   const [dateToInterno, setDateToInterno] = useState('');
@@ -144,6 +151,9 @@ export default function ClientHistoryList({
       ? new Date(a.created_at) - new Date(b.created_at)
       : new Date(b.created_at) - new Date(a.created_at));
 
+  const pag = usePaginacion(visibleConversations, { inicial: paginacionInicial, onChange: onPaginacionChange, pausado: loading });
+  const filas = paginar ? pag.visibles : visibleConversations;
+
   return (
     <div className={fillHeight ? 'h-full flex flex-col overflow-hidden' : 'flex flex-col bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden'}>
       <div className="p-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 space-y-2 shrink-0">
@@ -212,7 +222,7 @@ export default function ClientHistoryList({
             Ninguna consulta coincide con el filtro aplicado.
           </div>
         ) : (
-          visibleConversations.map((conv, index) => {
+          filas.map((conv, index) => {
             const badge = STATUS_BADGES[conv.status];
             const saleBadge = SALE_STATUS_BADGES[conv.sale_status];
             const sucursales = nombresSucursales(conv);
@@ -271,6 +281,9 @@ export default function ClientHistoryList({
           })
         )}
       </div>
+      {paginar && !loading && visibleConversations.length > 0 && (
+        <Paginador pag={pag} className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0" />
+      )}
     </div>
   );
 }

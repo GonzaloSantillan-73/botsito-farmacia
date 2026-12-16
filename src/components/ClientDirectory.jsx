@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { ESTADOS_HISTORIAL } from './Sidebar';
 import ClientHistoryList from './ClientHistoryList';
 import StarRating from './StarRating';
+import Paginador, { usePaginacion } from './Paginador';
 
 const SORT_OPTIONS = [
   { value: 'recent', label: 'Fecha (más reciente)' },
@@ -44,6 +45,10 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
   // cliente), para guardar y restaurar la posición.
   const listaScrollRef = useRef(null);
   const fichaScrollRef = useRef(null);
+  // Página y filas por página de cada lista, para restaurarlas al volver de un chat.
+  const paginaListaRef = useRef(g.paginaLista || null);
+  const paginaHistorialRef = useRef(g.paginaHistorial || null);
+  const paginaFichaRef = useRef(g.paginaFicha || null);
   const [scrollPendiente, setScrollPendiente] = useState(() => (g.scrollTop != null ? g.scrollTop : null));
   const [busquedaHistorial, setBusquedaHistorial] = useState(g.busquedaHistorial || '');
   const [conversations, setConversations] = useState([]);
@@ -172,6 +177,11 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
   });
 
   const sortedClients = ordenarClientes(filteredClients, sortBy);
+  const pagClientes = usePaginacion(sortedClients, {
+    inicial: g.paginaLista,
+    onChange: (p) => { paginaListaRef.current = p; },
+    pausado: loading
+  });
 
   const selectedClient = selectedPhone ? clients.find(c => c.client_phone === selectedPhone) : null;
   // El detalle de un cliente sí necesita sus consultas una por una (para el
@@ -216,6 +226,7 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
     const contenedor = selectedPhone ? fichaScrollRef.current : listaScrollRef.current;
     onOpenConversation(conv, {
       vista, selectedPhone, fechas, sucursalFiltro, sortBy, search, busquedaHistorial,
+      paginaLista: paginaListaRef.current, paginaHistorial: paginaHistorialRef.current, paginaFicha: paginaFichaRef.current,
       scrollTop: contenedor ? contenedor.scrollTop : 0
     });
   };
@@ -291,6 +302,9 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
             loading={cargandoCliente}
             onSelect={abrirConversacion}
             emptyMessage="Este cliente todavía no tiene consultas."
+            paginar
+            paginacionInicial={g.paginaFicha}
+            onPaginacionChange={(p) => { paginaFichaRef.current = p; }}
           />
         </div>
       </div>
@@ -404,6 +418,9 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
             onSelect={abrirConversacion}
             emptyMessage={sucursalFiltro !== 'todas' ? 'Ninguna consulta coincide con el filtro de sucursal.' : (fechas.desde || fechas.hasta) ? 'No hay consultas finalizadas en estas fechas. Cambiá las fechas de arriba para ver otros días.' : 'Todavía no hay consultas finalizadas.'}
             showClient
+            paginar
+            paginacionInicial={g.paginaHistorial}
+            onPaginacionChange={(p) => { paginaHistorialRef.current = p; }}
           />
         ) : sortedClients.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-500">
@@ -424,7 +441,7 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
                 </tr>
               </thead>
               <tbody>
-                {sortedClients.map(cl => (
+                {pagClientes.visibles.map(cl => (
                   <tr
                     key={cl.client_phone}
                     onClick={() => { setSelectedPhone(cl.client_phone); }}
@@ -452,6 +469,7 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
                 ))}
               </tbody>
             </table>
+            <Paginador pag={pagClientes} className="border-t border-gray-200 dark:border-gray-700" />
           </div>
         )}
       </div>
