@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { WifiOff } from 'lucide-react';
 import { supabase, setSupabaseToken } from './lib/supabase';
 import { notifyNewEvent } from './lib/notifications';
+import { setAppBadgeCount } from './lib/appBadge';
 import { withClientNames, withSucursalesHistorial } from './lib/clientUtils';
 
 // Components
@@ -765,6 +766,15 @@ function App() {
   });
   const bandejaRef = useRef(bandeja);
   bandejaRef.current = bandeja;
+
+  // Contador del icono en la barra de tareas: suma de mensajes sin leer de
+  // todos los chats de la bandeja. Sube al llegar un mensaje y baja solo al
+  // abrir un chat (marcarComoLeida deja su unreadCount en 0).
+  const totalNoLeidos = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+  useEffect(() => {
+    setAppBadgeCount(totalNoLeidos);
+  }, [totalNoLeidos]);
+  useEffect(() => () => setAppBadgeCount(0), []);
 
   // Cambiar de chat (o cerrarlo) envía en el momento lo que haya pendiente
   // del chat anterior, en vez de dejarlo esperando sin que nadie lo vea.
