@@ -123,7 +123,7 @@ export const derivarASucursal = async (conversationId, sucursalDestinoId, razon)
       .insert({
         conversation_id: conversationId,
         sender_type: 'system',
-        message_text: formatInternalReason('transfer', sucursalOrigenNombre, razon),
+        message_text: formatInternalReason('transfer', sucursalOrigenNombre, razon, sucursal.nombre),
         media_type: 'text'
       });
     if (notaError) {

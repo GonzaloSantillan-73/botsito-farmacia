@@ -5,7 +5,7 @@
 // dejó el motivo en blanco: cae en "sin especificar" en vez de omitir la
 // nota, para que la estructura sea siempre la misma independientemente de
 // si se cargó un motivo o no.
-export const formatInternalReason = (action, usuario, razon) => {
+export const formatInternalReason = (action, usuario, razon, destino) => {
   if (action === 'take') {
     // "Mi Farma V" -> "Sucursal Mi Farma V" (si ya empieza con "Sucursal", queda igual).
     const nombre = (usuario || '').trim();
@@ -15,7 +15,10 @@ export const formatInternalReason = (action, usuario, razon) => {
   const origenTexto = usuario || 'Una sucursal';
   const razonLimpia = razon?.trim() ? razon.trim() : 'sin especificar';
   if (action === 'transfer') {
-    return `${origenTexto} te pasó el chat por: ${razonLimpia}`;
+    // Texto neutro (lo leen la sucursal que lo recibe y el admin, que ve
+    // todos los chats): nombra a quién se lo pasó, si se conoce.
+    const aQuien = destino ? ` a ${destino}` : '';
+    return `${origenTexto} le pasó el chat${aQuien} por: ${razonLimpia}`;
   }
   if (action === 'return') {
     return `${origenTexto} devolvió este chat por: ${razonLimpia}`;
