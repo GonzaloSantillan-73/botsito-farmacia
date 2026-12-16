@@ -428,7 +428,8 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
             <p className="text-sm">No se encontraron clientes.</p>
           </div>
         ) : (
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden overflow-x-auto scrollbar-thin">
+          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg overflow-clip">
+            <div className="overflow-x-auto scrollbar-thin">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-left text-xs text-gray-500 dark:text-gray-400 uppercase">
@@ -469,7 +470,8 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
                 ))}
               </tbody>
             </table>
-            <Paginador pag={pagClientes} className="border-t border-gray-200 dark:border-gray-700" />
+            </div>
+            <Paginador pag={pagClientes} className="sticky bottom-0 z-10 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700" />
           </div>
         )}
       </div>

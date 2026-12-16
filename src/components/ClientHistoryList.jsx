@@ -155,7 +155,7 @@ export default function ClientHistoryList({
   const filas = paginar ? pag.visibles : visibleConversations;
 
   return (
-    <div className={fillHeight ? 'h-full flex flex-col overflow-hidden' : 'flex flex-col bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden'}>
+    <div className={fillHeight ? 'h-full flex flex-col overflow-hidden' : 'flex flex-col bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg overflow-clip'}>
       <div className="p-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 space-y-2 shrink-0">
         <div className="relative">
           <input
@@ -282,7 +282,7 @@ export default function ClientHistoryList({
         )}
       </div>
       {paginar && !loading && visibleConversations.length > 0 && (
-        <Paginador pag={pag} className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0" />
+        <Paginador pag={pag} className="sticky bottom-0 z-10 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0" />
       )}
     </div>
   );
