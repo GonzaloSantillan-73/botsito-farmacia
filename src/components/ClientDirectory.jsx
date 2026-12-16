@@ -397,7 +397,7 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
 
       {/* Sin padding (p-0): las pestañas "Historial de Consultas" y "Lista de
           Clientes" aprovechan todo el ancho y alto disponible. */}
-      <div ref={listaScrollRef} className="flex-1 overflow-y-auto scrollbar-thin p-0">
+      <div ref={listaScrollRef} className="flex-1 overflow-y-auto scrollbar-thin p-0 flex flex-col">
         {(vista === 'historial' ? errors.conversations : errors.clients) && (
           <div className="m-3 flex items-start gap-2 p-3 rounded-lg bg-rose-50 dark:bg-rose-950 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-400 text-sm">
             <AlertTriangle size={16} className="shrink-0 mt-0.5" />
@@ -428,8 +428,8 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
             <p className="text-sm">No se encontraron clientes.</p>
           </div>
         ) : (
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg overflow-clip">
-            <div className="overflow-x-auto scrollbar-thin">
+          <div className="flex-1 flex flex-col bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg overflow-clip">
+            <div className="flex-1 overflow-x-auto scrollbar-thin">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-left text-xs text-gray-500 dark:text-gray-400 uppercase">
