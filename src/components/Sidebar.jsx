@@ -375,31 +375,6 @@ export default function Sidebar({
           </div>
         )}
 
-        {/* Tarjetas de contadores */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            onClick={() => { setActiveTab('atendiendo'); }}
-            className={`text-left p-2 rounded-xl border transition-colors ${activeTab === 'atendiendo' ? 'bg-amber-50 dark:bg-amber-950 border-amber-300 dark:border-amber-800' : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 hover:border-amber-200 hover:bg-amber-50/50 dark:hover:bg-amber-950/50'}`}
-          >
-            <div className="flex items-center gap-1 text-amber-600 dark:text-amber-400 mb-1">
-              <Clock size={14} />
-              <span className="text-[10px] font-bold uppercase tracking-wide truncate">En espera</span>
-            </div>
-            <span className="text-xl font-bold text-gray-900 dark:text-gray-100">{enEsperaCount}</span>
-          </button>
-
-          <button
-            onClick={() => { setActiveTab('derivados'); }}
-            className={`text-left p-2 rounded-xl border transition-colors ${activeTab === 'derivados' ? 'bg-teal-50 dark:bg-teal-950 border-teal-300 dark:border-teal-800' : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 hover:border-teal-200 hover:bg-teal-50/50 dark:hover:bg-teal-950/50'}`}
-          >
-            <div className="flex items-center gap-1 text-teal-600 dark:text-teal-400 mb-1">
-              <MessageSquare size={14} />
-              <span className="text-[10px] font-bold uppercase tracking-wide truncate">{isAdmin ? 'Global' : 'Mis chats'}</span>
-            </div>
-            <span className="text-xl font-bold text-gray-900 dark:text-gray-100">{misChatsCount}</span>
-          </button>
-        </div>
-
         {/* Pestañas de filtrado */}
         <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1 gap-1">
           {TABS(isAdmin).map(tab => {
