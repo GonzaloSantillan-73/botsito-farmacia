@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator, Trash2, Plus, Send, ChevronDown, ChevronUp, Truck, UserCircle, IdCard, HeartPulse, Pencil, Save, X, Loader2, CalendarClock, Eraser, MapPin, ExternalLink } from 'lucide-react';
+import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator, ShoppingCart, Trash2, Plus, Send, ChevronDown, ChevronUp, Truck, UserCircle, IdCard, HeartPulse, Pencil, Save, X, Loader2, CalendarClock, Eraser, MapPin, ExternalLink } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { adminFetch } from '../lib/adminAuth';
 import { formatPhone } from '../lib/formatPhone';
@@ -676,8 +676,8 @@ export default function ValidationPanel({
               className={`w-full flex items-center justify-between text-left mb-2 ${esModoBot ? 'cursor-not-allowed' : ''}`}
             >
               <h3 className="text-md font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                <Calculator size={18} className="text-teal-600 dark:text-teal-400" />
-                Cotizador / Preparación
+                <ShoppingCart size={18} className="text-teal-600 dark:text-teal-400" />
+                Carrito
               </h3>
             </div>
 
