@@ -213,6 +213,7 @@ const TABS = (isAdmin) => [
 ];
 
 export default function Sidebar({
+  borradores = {},
   conversations,
   loading,
   activeConversation,
@@ -455,7 +456,9 @@ export default function Sidebar({
                 </div>
               </div>
               <div className="text-sm text-gray-600 dark:text-gray-400 truncate mb-2">
-                {conv.last_message ? renderWhatsAppText(conv.last_message, { singleLine: true }) : <span className="italic text-gray-400">Nueva conversación</span>}
+                {borradores[conv.id] && activeConversation?.id !== conv.id ? (
+                  <><span className="font-semibold text-green-600 dark:text-green-500">Borrador:</span> {borradores[conv.id].replace(/\s+/g, ' ')}</>
+                ) : conv.last_message ? renderWhatsAppText(conv.last_message, { singleLine: true }) : <span className="italic text-gray-400">Nueva conversación</span>}
               </div>
               {showEsperando && soyStaff && miSucursalId && (
                 <button

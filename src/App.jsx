@@ -159,7 +159,9 @@ function App() {
   // Directorio) lo escrito y no enviado queda guardado en ese chat y se
   // restaura al volver; no se pasa al chat siguiente. Vive en memoria: se
   // pierde al recargar la página.
+  const [borradores, setBorradores] = useState({});
   const borradoresRef = useRef({});
+  borradoresRef.current = borradores;
   const convIdPrevRef = useRef(null);
   const messageInputRef = useRef('');
   messageInputRef.current = messageInput;
@@ -168,8 +170,12 @@ function App() {
     const nuevo = activeConversation?.id ?? null;
     if (previo === nuevo) return;
     if (previo) {
-      if (messageInputRef.current.trim()) borradoresRef.current[previo] = messageInputRef.current;
-      else delete borradoresRef.current[previo];
+      const texto = messageInputRef.current;
+      setBorradores(prev => {
+        const sig = { ...prev };
+        if (texto.trim()) sig[previo] = texto; else delete sig[previo];
+        return sig;
+      });
     }
     setMessageInput(nuevo ? (borradoresRef.current[nuevo] || '') : '');
     convIdPrevRef.current = nuevo;
@@ -963,6 +969,7 @@ function App() {
       )}
 
       <Sidebar
+        borradores={borradores}
         conversations={conversations}
         loading={loading}
         activeConversation={activeConversation}
