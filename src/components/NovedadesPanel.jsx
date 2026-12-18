@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Mailbox, Sparkles, TrendingUp, Wrench } from 'lucide-react';
+import { X, Mailbox, Sparkles, TrendingUp, Wrench, ChevronDown } from 'lucide-react';
 import { NOVEDADES } from '../data/novedades';
 import { isAdminRole, getAdminUsername } from '../lib/adminAuth';
 import { renderWhatsAppText } from '../lib/whatsappFormat';
@@ -54,6 +54,14 @@ export default function NovedadesPanel({ onClose }) {
   const [noLeidasAlAbrir] = useState(() => {
     const vistas = leerVistas();
     return new Set(lista.filter(n => !vistas.has(n.id)).map(n => n.id));
+  });
+
+  // Tarjetas desplegadas: arrancan abiertas las que están sin leer.
+  const [abiertas, setAbiertas] = useState(() => new Set(noLeidasAlAbrir));
+  const alternar = (id) => setAbiertas(prev => {
+    const sig = new Set(prev);
+    if (sig.has(id)) sig.delete(id); else sig.add(id);
+    return sig;
   });
 
   useEffect(() => {
@@ -111,11 +119,18 @@ export default function NovedadesPanel({ onClose }) {
                 {grupo.items.map(n => {
                   const tipo = TIPOS[n.tipo] || TIPOS.nuevo;
                   const sinLeer = noLeidasAlAbrir.has(n.id);
+                  const abierta = abiertas.has(n.id);
                   return (
                     <article
                       key={n.id}
-                      className={`bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 border-t-4 ${tipo.borde} shadow-sm p-5 flex flex-col gap-3`}
+                      className={`bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 border-t-4 ${tipo.borde} shadow-sm flex flex-col`}
                     >
+                      <button
+                        type="button"
+                        onClick={() => alternar(n.id)}
+                        aria-expanded={abierta}
+                        className="w-full text-left p-5 flex flex-col gap-3"
+                      >
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${tipo.clase}`}>
                           <tipo.Icono size={12} /> {tipo.label}
@@ -127,12 +142,18 @@ export default function NovedadesPanel({ onClose }) {
                           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-600 text-white">Sin leer</span>
                         )}
                       </div>
-                      <h4 className="font-semibold text-gray-900 dark:text-gray-100 leading-snug">{n.titulo}</h4>
-                      <div className="space-y-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                        {n.detalle.map((parrafo, i) => (
-                          <p key={i}>{renderWhatsAppText(parrafo)}</p>
-                        ))}
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-semibold text-gray-900 dark:text-gray-100 leading-snug">{n.titulo}</h4>
+                        <ChevronDown size={18} className={`shrink-0 mt-0.5 text-gray-400 transition-transform ${abierta ? 'rotate-180' : ''}`} />
                       </div>
+                      </button>
+                      {abierta && (
+                        <div className="px-5 pb-5 space-y-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                          {n.detalle.map((parrafo, i) => (
+                            <p key={i}>{renderWhatsAppText(parrafo)}</p>
+                          ))}
+                        </div>
+                      )}
                     </article>
                   );
                 })}
