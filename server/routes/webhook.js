@@ -474,7 +474,7 @@ router.post('/', async (req, res) => {
             } else if (messageType === 'order') {
               messageText = '🛒 El cliente envió un pedido desde el catálogo de WhatsApp (no se puede ver acá).';
             } else {
-              messageText = '⚠️ El cliente envió un mensaje que WhatsApp no permite ver en el CRM (por ejemplo una encuesta, un archivo de "ver una vez" o un mensaje editado). Pedile que lo reenvíe como texto o foto.';
+              messageText = '⚠️ El cliente envió un mensaje que WhatsApp no permite ver en el CRM. Probablemente sea un sticker con audio (novedad de WhatsApp), una encuesta, un archivo de "ver una vez" o un mensaje editado. Pedile que lo reenvíe como texto o foto.';
             }
             previewText = '⚠️ Mensaje no visible en el CRM';
         }
