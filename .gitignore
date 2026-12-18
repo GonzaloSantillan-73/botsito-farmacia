@@ -25,3 +25,5 @@ botcrm.zip
 *.sw?
 . e n v  
  
+# Archivos de entorno por modo (.env.production, etc.)
+.env.*
