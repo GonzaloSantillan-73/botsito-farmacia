@@ -1,6 +1,7 @@
 import React, { useState, useEffect, memo } from 'react';
 import { Database, Loader2, Clock, MessageSquare, Settings, Users, LogOut, MapPin, Hand, Send, Undo2, Store, Mailbox } from 'lucide-react';
 import SettingsModal from './SettingsModal';
+import { esTemporadaFestiva, GuirnaldaFestiva } from './Festivo';
 import NovedadesPanel, { contarNovedadesSinLeer } from './NovedadesPanel';
 import { formatPhone } from '../lib/formatPhone';
 import { recortarNombre } from '../lib/recortarNombre';
@@ -320,6 +321,7 @@ export default function Sidebar({
 
   return (
     <div className={`${activeConversation || showClientDirectory ? 'hidden md:flex' : 'flex'} w-full md:w-1/4 md:min-w-[260px] md:max-w-sm border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 flex-col shadow-sm z-10`}>
+      {esTemporadaFestiva() && <GuirnaldaFestiva />}
       <div className="p-4 border-b border-gray-200 dark:border-gray-800 space-y-4">
         <h1 className="text-xl font-bold text-teal-700 dark:text-teal-400 flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">

@@ -20,6 +20,7 @@ import { alertDialog } from '../lib/dialogService';
 import { recortarNombre } from '../lib/recortarNombre';
 import { ESPERA_AGRUPAR_MS } from '../lib/useBandejaSalida';
 import ArmadorMensaje, { formatearProductosParaMensaje } from './ArmadorMensaje';
+import { esTemporadaFestiva, SaludoFestivo } from './Festivo';
 
 // Estados en los que la conversación ya está cerrada y no aplica el conteo de expiración.
 const ESTADOS_CERRADOS = ['finalizada', 'resolved', 'rejected'];
@@ -1165,9 +1166,10 @@ ${bloque}` : bloque));
           />
         </>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center text-gray-400 bg-white dark:bg-gray-900">
+        <div className="relative flex-1 flex flex-col items-center justify-center text-gray-400 bg-white dark:bg-gray-900">
           <MessageSquare size={64} className="mb-4 text-gray-300 dark:text-gray-700" />
           <p className="text-lg font-medium text-gray-500 dark:text-gray-400">Selecciona una conversación</p>
+          {esTemporadaFestiva() && <SaludoFestivo />}
         </div>
       )}
     </div>

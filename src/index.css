@@ -57,3 +57,13 @@
     background-color: #14b8a6; /* teal-500 */
   }
 }
+
+/* Foquitos de la guirnalda festiva (ver components/Festivo.jsx). */
+@keyframes festivo-parpadeo {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.festivo-foco { animation: festivo-parpadeo 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .festivo-foco { animation: none; }
+}
