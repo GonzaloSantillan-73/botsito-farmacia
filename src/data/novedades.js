@@ -11,6 +11,34 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-17-borrador-por-chat',
+    fecha: '2026-12-17',
+    tipo: 'nuevo',
+    para: 'todos',
+    titulo: 'Borrador por chat y cambio de nombre a "Carrito"',
+    detalle: [
+      'Lo que escribís en un chat y no enviás *se guarda como borrador* al salir, y se restaura al volver. En la lista de chats aparece *Borrador:* en verde con lo escrito, como en WhatsApp.',
+      '*Cotizador / Preparación* ahora se llama *Carrito* y tiene un icono de carrito.'
+    ]
+  },
+  {
+    id: '2026-12-16-mejoras-chat-y-paginacion',
+    fecha: '2026-12-16',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Sucursal en cada mensaje, paginación y más',
+    detalle: [
+      'Cada mensaje de sucursal muestra *qué sucursal lo envió*, y el panel lateral cuenta los mensajes por sucursal.',
+      'La nota de derivación ahora nombra la *sucursal destino* (ya no dice solo "te pasó el chat").',
+      'Las tablas (Directorio, Historial de consultas, Lista de clientes y Detalle de consultas) tienen *paginación* con selector de filas por página, y el paginador queda fijo abajo y centrado. Al volver de un chat se recuerda la página.',
+      'El *Carrito* y el *Estado del Pedido* quedan siempre abiertos (sin botón de plegar). Siguen ocultos mientras el bot atiende solo el chat.',
+      'Con *Esc* se cierra la conversación abierta y se vuelve a "Selecciona una conversación".',
+      'Se quitaron las tarjetas de contadores del panel lateral: los números ya están en las pestañas *En espera* y *Mis chats*.',
+      'El icono de la aplicación en la barra de tareas muestra el *contador de mensajes sin leer*.',
+      'En *Ventas para revisar* hay un nuevo filtro *Resueltas*.'
+    ]
+  },
+  {
     id: '2026-11-30-recetas-pdf-y-consultas-duplicadas',
     fecha: '2026-11-30',
     tipo: 'correccion',
