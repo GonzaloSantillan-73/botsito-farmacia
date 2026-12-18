@@ -11,6 +11,39 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-18-seguridad-35-vulnerabilidades',
+    fecha: '2026-12-18',
+    tipo: 'correccion',
+    para: 'admin',
+    titulo: 'Se solucionaron las 35 vulnerabilidades de seguridad',
+    detalle: [
+      'Se actualizaron las librerías del sistema y *se solucionaron las 35 vulnerabilidades* de seguridad que estaban detectadas.',
+      'No cambia nada en cómo se usa el CRM: es una mejora interna para que el sistema esté más protegido.'
+    ]
+  },
+  {
+    id: '2026-12-18-stickers-con-audio',
+    fecha: '2026-12-18',
+    tipo: 'correccion',
+    para: 'todos',
+    titulo: 'Stickers con audio y mensajes que no se veían',
+    detalle: [
+      'WhatsApp sacó *stickers animados con audio* y el CRM no los mostraba. Ahora se reciben y se ven en el chat.',
+      'Cuando llega algo que WhatsApp no permite ver (una encuesta, un archivo de "ver una vez" o un mensaje editado), el aviso ahora explica mejor qué puede ser y pide al cliente que lo reenvíe como texto o foto.'
+    ]
+  },
+  {
+    id: '2026-12-18-festivo-y-novedades-desplegables',
+    fecha: '2026-12-18',
+    tipo: 'nuevo',
+    para: 'todos',
+    titulo: 'Decoración festiva y Novedades desplegables',
+    detalle: [
+      'El panel se vistió para las fiestas: *guirnalda con luces* y una tarjeta de saludo, hasta el 5 de enero.',
+      'Las tarjetas de *Novedades* ahora se pueden desplegar y plegar: quedan abiertas las que todavía no leíste.'
+    ]
+  },
+  {
     id: '2026-12-17-borrador-por-chat',
     fecha: '2026-12-17',
     tipo: 'nuevo',
