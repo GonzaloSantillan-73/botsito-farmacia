@@ -162,7 +162,21 @@ router.post('/', async (req, res) => {
       // al teléfono formateado como fallback (ver Sidebar.jsx: conv.real_name
       // || conv.client_name || formatPhone(...)).
       const clientName = null;
-      const messageType = waMessage.type;
+      let messageType = waMessage.type;
+      // Tipos nuevos de Meta (ej. stickers animados con audio): si el tipo no
+      // es uno conocido pero el mensaje trae un objeto con media id + mime,
+      // se trata como el tipo de media que corresponda en vez de descartarlo.
+      const TIPOS_CONOCIDOS = ['text', 'interactive', 'location', 'image', 'document', 'audio', 'video', 'sticker', 'contacts', 'button', 'reaction', 'system', 'order'];
+      if (!TIPOS_CONOCIDOS.includes(messageType)) {
+        const clave = Object.keys(waMessage).find(k => waMessage[k] && typeof waMessage[k] === 'object' && waMessage[k].id && waMessage[k].mime_type);
+        if (clave) {
+          const mime = String(waMessage[clave].mime_type);
+          const tipo = mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : mime.startsWith('image/') ? 'image' : 'document';
+          console.log(`[WEBHOOK] -> Tipo desconocido "${messageType}" con media (${mime}); se procesa como "${tipo}". Crudo:`, JSON.stringify(waMessage));
+          waMessage[tipo] = waMessage[clave];
+          messageType = tipo;
+        }
+      }
       const messageId = waMessage.id;
 
       console.log(`[WEBHOOK - POST /] ==> DATOS EXTRAÍDOS:`);
