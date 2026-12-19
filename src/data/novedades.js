@@ -11,6 +11,18 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-19-pestana-auditoria',
+    fecha: '2026-12-19',
+    tipo: 'nuevo',
+    para: 'admin',
+    titulo: 'Nueva pestaña Auditoría',
+    detalle: [
+      'En *Configuración* hay una pestaña nueva, *Auditoría*, con las listas para revisar caso por caso: *Detalle de consultas* y *Ventas para revisar* (que antes estaban en Métricas) y una lista nueva, *Mensajes con problemas*.',
+      '*Mensajes con problemas* muestra las conversaciones donde el cliente mandó un *PDF bloqueado por seguridad* o algo que el CRM no puede leer (sticker con audio, encuesta, "ver una vez", mensaje editado o pedido de catálogo). Tocá una fila para abrir el chat.',
+      '*Métricas y Estadísticas* quedó solo con los números y gráficos, con un único filtro de fechas.'
+    ]
+  },
+  {
     id: '2026-12-18-seguridad-35-vulnerabilidades',
     fecha: '2026-12-18',
     tipo: 'correccion',

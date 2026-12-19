@@ -1,0 +1,164 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Filter, RefreshCw } from 'lucide-react';
+import { adminFetch } from '../lib/adminAuth';
+import { formatPhone } from '../lib/formatPhone';
+import { recortarNombre } from '../lib/recortarNombre';
+import ChatTraceModal from './ChatTraceModal';
+
+// "Mensajes con problemas" (pestaña Auditoría): conversaciones donde el
+// cliente mandó algo que el CRM no pudo guardar o mostrar. Tocar una fila abre
+// el chat. Datos: GET /api/metrics/mensajes-problema (ver
+// server/services/mensajesProblema.js).
+
+const fechaLocal = (d) => d.toLocaleDateString('en-CA');
+const haceDias = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return fechaLocal(d); };
+
+const TIPOS = {
+  pdf_bloqueado: { label: 'PDF bloqueado', ayuda: 'El filtro de seguridad lo rechazó', clase: 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-400' },
+  no_visible: { label: 'No visible en el CRM', ayuda: 'Sticker con audio, encuesta, "ver una vez", mensaje editado...', clase: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400' },
+  pedido_catalogo: { label: 'Pedido de catálogo', ayuda: 'Pedido armado desde el catálogo de WhatsApp', clase: 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-400' }
+};
+
+const FILTROS = [
+  { id: 'todos', label: 'Todos' },
+  ...Object.entries(TIPOS).map(([id, t]) => ({ id, label: t.label }))
+];
+
+const claseFecha = 'px-2 py-1.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500';
+
+export default function MensajesProblema() {
+  const [startDate, setStartDate] = useState(() => haceDias(30));
+  const [endDate, setEndDate] = useState(() => fechaLocal(new Date()));
+  const [rango, setRango] = useState(() => ({ startDate: haceDias(30), endDate: fechaLocal(new Date()) }));
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [filas, setFilas] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [filtro, setFiltro] = useState('todos');
+  const [abierta, setAbierta] = useState(null);
+
+  useEffect(() => {
+    let cancelado = false;
+    setLoading(true);
+    setError('');
+    const params = new URLSearchParams();
+    if (rango.startDate) params.set('startDate', rango.startDate);
+    if (rango.endDate) params.set('endDate', rango.endDate);
+    adminFetch(`/api/metrics/mensajes-problema?${params}`)
+      .then(res => res.json())
+      .then(data => {
+        if (cancelado) return;
+        if (data.error) throw new Error(data.error);
+        setFilas(data.filas || []);
+      })
+      .catch(err => {
+        if (cancelado) return;
+        console.error('❌ [DEBUG-COMPONENT-MensajesProblema] Error cargando la lista:', err);
+        setError(err.message || 'Error cargando los mensajes con problemas.');
+      })
+      .finally(() => { if (!cancelado) setLoading(false); });
+    return () => { cancelado = true; };
+  }, [rango, refreshKey]);
+
+  const conteos = useMemo(() => {
+    const c = { todos: filas.length };
+    Object.keys(TIPOS).forEach(t => { c[t] = filas.filter(f => f.tipo === t).length; });
+    return c;
+  }, [filas]);
+  const visibles = useMemo(() => (filtro === 'todos' ? filas : filas.filter(f => f.tipo === filtro)), [filas, filtro]);
+
+  return (
+    <div>
+      <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+        Conversaciones donde el cliente mandó algo que el CRM no pudo guardar o mostrar: PDFs bloqueados por el filtro de seguridad y mensajes que WhatsApp no deja leer (sticker con audio, encuesta, "ver una vez", mensaje editado). Tocá una fila para abrir el chat y pedirle al cliente que lo reenvíe.
+      </p>
+
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label className="block text-[11px] text-gray-500 dark:text-gray-400 mb-1">Desde</label>
+            <input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); }} className={claseFecha} />
+          </div>
+          <div>
+            <label className="block text-[11px] text-gray-500 dark:text-gray-400 mb-1">Hasta</label>
+            <input type="date" value={endDate} onChange={(e) => { setEndDate(e.target.value); }} className={claseFecha} />
+          </div>
+          <button
+            onClick={() => { setRango({ startDate, endDate }); }}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-800 hover:bg-gray-900 text-white rounded-lg text-xs font-medium transition-colors"
+          >
+            <Filter size={13} /> Filtrar
+          </button>
+        </div>
+        <button
+          onClick={() => { setRefreshKey(k => k + 1); }}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          {loading ? 'Actualizando...' : 'Actualizar'}
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-3">
+        {FILTROS.map(f => (
+          <button
+            key={f.id}
+            onClick={() => { setFiltro(f.id); }}
+            title={TIPOS[f.id]?.ayuda}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+              filtro === f.id
+                ? 'bg-teal-600 border-teal-600 text-white'
+                : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+            }`}
+          >
+            {f.label} ({loading ? '…' : conteos[f.id]})
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="text-sm text-gray-400 py-10 text-center">Cargando mensajes...</div>
+      ) : error ? (
+        <div className="text-sm text-rose-600 py-10 text-center">{error}</div>
+      ) : visibles.length === 0 ? (
+        <div className="text-sm text-gray-400 py-10 text-center bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-800">
+          No hay mensajes con problemas en el rango elegido.
+        </div>
+      ) : (
+        <div className="w-full max-h-[400px] overflow-auto scrollbar-thin border border-gray-200 dark:border-gray-700 rounded-xl">
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800 text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              <tr>
+                <th className="text-left font-semibold px-3 py-2">Fecha</th>
+                <th className="text-left font-semibold px-3 py-2">Cliente</th>
+                <th className="text-left font-semibold px-3 py-2">Teléfono</th>
+                <th className="text-left font-semibold px-3 py-2">Sucursal</th>
+                <th className="text-left font-semibold px-3 py-2">Problema</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibles.map(r => (
+                <tr
+                  key={r.mensajeId}
+                  onClick={() => { setAbierta(r); }}
+                  className="border-t border-gray-100 dark:border-gray-800 hover:bg-teal-50 dark:hover:bg-gray-800 cursor-pointer text-gray-800 dark:text-gray-100"
+                >
+                  <td className="px-3 py-2 whitespace-nowrap">{r.fecha ? new Date(r.fecha).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</td>
+                  <td className="px-3 py-2">{recortarNombre(r.cliente) || '—'}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{formatPhone(r.telefono)}</td>
+                  <td className="px-3 py-2">{r.sucursal || '—'}</td>
+                  <td className="px-3 py-2">
+                    <span title={TIPOS[r.tipo]?.ayuda} className={`text-[10px] font-medium px-2 py-0.5 rounded ${TIPOS[r.tipo]?.clase || ''}`}>{TIPOS[r.tipo]?.label || r.tipo}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {abierta && <ChatTraceModal conversation={abierta} onClose={() => { setAbierta(null); }} />}
+    </div>
+  );
+}

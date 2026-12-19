@@ -6,7 +6,7 @@ import {
 import {
   MessageSquare, Users, ShoppingCart, DollarSign, Receipt, Percent, Send,
   Filter, RefreshCw, Download, ArrowUp, ArrowDown, Minus, Truck, Clock, Headset, ArrowUpDown,
-  CheckCircle2, XCircle, ShieldCheck, ShieldAlert, Store
+  CheckCircle2, XCircle, Store
 } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
 import StarRating, { coloresRating } from './StarRating';
@@ -678,16 +678,8 @@ export default function PanelEstadisticas() {
           <Seccion titulo="Comparativa por sucursal" descripcion="Tocá el nombre de una columna para ordenar. Las consultas cuentan para la sucursal que las tiene al final; los mensajes, para la que los mandó.">
             <TablaSucursales filas={datos.porSucursal} totales={totalesSucursal} />
           </Seccion>
-
-          {/* Seguridad */}
-          {negocio && (
-            <Seccion titulo="Seguridad: filtro de PDFs" descripcion="Documentos PDF que mandaron los clientes y que el sistema revisó antes de guardarlos.">
-              <div className="grid grid-cols-2 gap-3 max-w-md">
-                <Tile icon={ShieldAlert} label="PDFs bloqueados" valor={num(negocio.seguridad?.pdfBloqueados ?? 0)} />
-                <Tile icon={ShieldCheck} label="PDFs aceptados" valor={num(negocio.seguridad?.pdfAceptados ?? 0)} />
-              </div>
-            </Seccion>
-          )}
+          {/* El filtro de PDFs y los mensajes que el CRM no puede leer se
+              revisan en la pestaña Auditoría (MensajesProblema.jsx). */}
         </div>
       )}
 

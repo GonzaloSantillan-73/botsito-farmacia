@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Settings, BarChart3, Sliders, Zap, CalendarClock, Download, Bell, Clock, Store, ShieldCheck, UserCog, CreditCard, Moon, KeyRound, FileText, FlaskConical, Smile } from 'lucide-react';
+import { X, Settings, BarChart3, Sliders, Zap, CalendarClock, Download, Bell, Clock, Store, ShieldCheck, UserCog, CreditCard, Moon, KeyRound, FileText, FlaskConical, Smile, ClipboardList } from 'lucide-react';
 import Accordion from './Accordion';
 import SessionTimeoutPanel from './SessionTimeoutPanel';
 import ModoPruebaPanel from './ModoPruebaPanel';
@@ -10,6 +10,7 @@ import SchedulePanel from './SchedulePanel';
 import SucursalesPanel from './SucursalesPanel';
 import NotificationsPanel from './NotificationsPanel';
 import MetricsPanel from './MetricsPanel';
+import AuditoriaPanel from './AuditoriaPanel';
 import ExportPanel from './ExportPanel';
 import CredentialsPanel from './CredentialsPanel';
 import AliasPanel from './AliasPanel';
@@ -31,6 +32,7 @@ export default function SettingsModal({ sessionTimeoutMs, sessionPrewarningMs, e
     { id: 'apariencia', label: 'Apariencia', icon: Moon },
     { id: 'chat', label: 'Ajustes de Chat', icon: Sliders },
     { id: 'metrics', label: 'Métricas y Estadísticas', icon: BarChart3 },
+    { id: 'auditoria', label: 'Auditoría', icon: ClipboardList },
     { id: 'export', label: 'Exportar Datos', icon: Download },
     { id: 'admin', label: 'Administración', icon: UserCog },
     TAB_POLITICA
@@ -43,12 +45,12 @@ export default function SettingsModal({ sessionTimeoutMs, sessionPrewarningMs, e
 
   const [activeTab, setActiveTab] = useState(isAdmin ? 'chat' : 'apariencia');
 
-  // La tabla de métricas necesita todo el ancho posible (muchas columnas);
-  // el resto de las pestañas se ve mejor acotado, como antes.
-  const anchoContenido = activeTab === 'metrics' ? 'max-w-none' : 'max-w-2xl mx-auto';
+  // Las tablas de métricas y auditoría necesitan todo el ancho posible (muchas
+  // columnas); el resto de las pestañas se ve mejor acotado, como antes.
+  const anchoContenido = (activeTab === 'metrics' || activeTab === 'auditoria') ? 'max-w-none' : 'max-w-2xl mx-auto';
 
   const handleTabClick = (tabId) => {
-    const esAdminOnly = ['chat', 'metrics', 'export', 'admin'].includes(tabId);
+    const esAdminOnly = ['chat', 'metrics', 'auditoria', 'export', 'admin'].includes(tabId);
     if (esAdminOnly && !isAdmin) {
       console.error('❌ [DEBUG-COMPONENT-SettingsModal] Intento de abrir pestaña admin-only sin ser admin:', tabId);
       return;
@@ -128,6 +130,8 @@ export default function SettingsModal({ sessionTimeoutMs, sessionPrewarningMs, e
               </div>
             ) : activeTab === 'metrics' && isAdmin ? (
               <MetricsPanel />
+            ) : activeTab === 'auditoria' && isAdmin ? (
+              <AuditoriaPanel />
             ) : activeTab === 'export' && isAdmin ? (
               <ExportPanel />
             ) : activeTab === 'admin' && isAdmin ? (

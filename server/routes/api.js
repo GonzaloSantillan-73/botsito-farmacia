@@ -14,6 +14,7 @@ import { generarExportChats, generarExportMetricas, generarExportSucursales } fr
 import { obtenerDetalleConsultas } from '../services/metricsDetalle.js';
 import { obtenerPanelMetricas } from '../services/metricasPanel.js';
 import { obtenerMapaCompras } from '../services/metricasMapa.js';
+import { obtenerMensajesConProblemas } from '../services/mensajesProblema.js';
 import { traerTodasLasPaginas, traerPorGruposDeIds } from '../services/consultasEnGrupos.js';
 import { resolverNombresPorTelefono } from '../services/clientes.js';
 import { extraerCoordenadasDeUrl } from '../services/mapsLocation.js';
@@ -44,7 +45,20 @@ const parseDateRange = (query) => {
 
 // Exportación y métricas del negocio: sólo el administrador puede verlas o
 // descargarlas (incluyen teléfonos y montos de venta de todos los clientes).
-router.use(['/export/chats', '/export/metrics', '/export/metrics-sucursales', '/metrics/negocio', '/metrics/detalle', '/metrics/panel'], requireAuth, requireAdminRole);
+router.use(['/export/chats', '/export/metrics', '/export/metrics-sucursales', '/metrics/negocio', '/metrics/detalle', '/metrics/panel', '/metrics/mensajes-problema'], requireAuth, requireAdminRole);
+
+// Auditoría: mensajes de clientes que el CRM no pudo guardar o mostrar (PDFs
+// bloqueados por seguridad, stickers con audio, encuestas, "ver una vez"...).
+// Ver server/services/mensajesProblema.js. Sólo administración.
+router.get('/metrics/mensajes-problema', async (req, res) => {
+  try {
+    const { startDate, endDate, tipo } = req.query;
+    res.status(200).json({ filas: await obtenerMensajesConProblemas({ startDate, endDate, tipo }) });
+  } catch (error) {
+    console.error('❌ [DEBUG-ROUTES-API] Error en GET /metrics/mensajes-problema:', { error, message: error.message, stack: error.stack });
+    res.status(500).json({ error: 'No se pudieron listar los mensajes con problemas.' });
+  }
+});
 
 // Exporta el historial de chats completo (hojas "Mensajes" y "Consultas", ver
 // generarExportChats en exportCompleto.js) en el rango de fechas dado.
