@@ -1,7 +1,7 @@
 import { supabase } from '../supabase.js';
 import { traerPorGruposDeIds } from './consultasEnGrupos.js';
 import { getModoPrueba } from './appConfig.js';
-import { traerPedidos, traerConsultasConVentaEditada } from './metricasPanel.js';
+import { traerPedidos, traerConsultasConVentaEditada, tipoEnvio } from './metricasPanel.js';
 import { getSucursalesActivas } from './sucursales.js';
 
 // Mapa de calor de Métricas: un punto por compra (pedido confirmado) en el
@@ -28,7 +28,7 @@ const redondear = (n) => Math.round(n * 1000) / 1000;
 
 const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
 
-export const obtenerMapaCompras = async ({ startDate, endDate } = {}) => {
+export const obtenerMapaCompras = async ({ startDate, endDate, envio = "todas" } = {}) => {
   const [modoPrueba, ventasEditadas, pedidosTodos] = await Promise.all([
     getModoPrueba(),
     traerConsultasConVentaEditada(),
@@ -36,7 +36,8 @@ export const obtenerMapaCompras = async ({ startDate, endDate } = {}) => {
   ]);
   const telPrueba = ultimos10(modoPrueba?.telefono);
   const esPrueba = (tel) => telPrueba.length === 10 && ultimos10(tel) === telPrueba;
-  const pedidos = pedidosTodos.filter(p => !esPrueba(p.client_phone) && !ventasEditadas.has(p.conversation_id));
+  const pedidos = pedidosTodos.filter(p => !esPrueba(p.client_phone) && !ventasEditadas.has(p.conversation_id))
+    .filter(p => envio !== "pago" && envio !== "gratis" ? true : tipoEnvio(p) === envio);
 
   const convIds = [...new Set(pedidos.map(p => p.conversation_id).filter(Boolean))];
   const telefonos = [...new Set(pedidos.map(p => p.client_phone).filter(Boolean))];

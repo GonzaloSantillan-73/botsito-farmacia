@@ -158,6 +158,7 @@ export default function MapaCalor() {
   const [mapaListo, setMapaListo] = useState(false);
   // 'calor' = zonas de calor (con puntos chicos); 'puntos' = un punto rojo por ubicación.
   const [vista, setVista] = useState('calor');
+  const [envio, setEnvio] = useState('todas');
 
   const contenedor = useRef(null);
   const mapa = useRef(null);
@@ -215,7 +216,7 @@ export default function MapaCalor() {
     let cancelado = false;
     setCargando(true);
     setError('');
-    const params = new URLSearchParams({ startDate: rango.desde, endDate: rango.hasta });
+    const params = new URLSearchParams({ startDate: rango.desde, endDate: rango.hasta, envio });
     adminFetch(`/api/metrics/mapa?${params}`)
       .then(r => r.json())
       .then(d => {
@@ -227,7 +228,7 @@ export default function MapaCalor() {
       .finally(() => { if (!cancelado) setCargando(false); });
     return () => { cancelado = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [periodo, desde, hasta]);
+  }, [periodo, desde, hasta, envio]);
 
   // El mapa se crea una sola vez. Zoom con la ruedita del mouse y con los botones + y −.
   useEffect(() => {
@@ -305,6 +306,14 @@ export default function MapaCalor() {
               {p.label}
             </button>
           ))}
+        </div>
+        <div>
+          <label htmlFor="mapa-envio" className="block text-[11px] text-gray-500 dark:text-gray-400 mb-1">Compras</label>
+          <select id="mapa-envio" value={envio} onChange={(e) => setEnvio(e.target.value)} className={inputFecha}>
+            <option value="todas">Todas</option>
+            <option value="pago">Envío pago</option>
+            <option value="gratis">Envío gratis</option>
+          </select>
         </div>
         <div>
           <label htmlFor="mapa-vista" className="block text-[11px] text-gray-500 dark:text-gray-400 mb-1">Ver como</label>
