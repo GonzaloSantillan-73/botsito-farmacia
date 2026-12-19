@@ -128,12 +128,12 @@ const CAPA_CALOR = {
   id: 'calor', type: 'heatmap', source: 'compras',
   paint: {
     'heatmap-weight': 1,
-    'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 1.4, 16, 3.5],
-    'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 24, 13, 48, 16, 100],
+    'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 16, 1.5],
+    'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 16, 13, 32, 16, 70],
     // Zonas de calor: de amarillo suave en las zonas con pocas compras a rojo intenso donde hay más.
     'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'],
-      0, 'rgba(250,204,21,0)', 0.1, 'rgba(250,204,21,0.45)', 0.3, 'rgba(249,115,22,0.75)',
-      0.5, 'rgba(239,68,68,0.85)', 0.75, '#dc2626', 1, '#991b1b'],
+      0, 'rgba(250,204,21,0)', 0.15, 'rgba(250,204,21,0.5)', 0.4, 'rgba(249,115,22,0.8)',
+      0.65, 'rgba(239,68,68,0.9)', 0.85, '#dc2626', 1, '#991b1b'],
     'heatmap-opacity': 0.85
   }
 };
@@ -141,8 +141,8 @@ const CAPA_CALOR = {
 // Ícono de farmacia: cruz verde sobre círculo blanco (SVG, sin imágenes externas).
 const crearIconoFarmacia = () => {
   const el = document.createElement('div');
-  el.style.cssText = 'width:35px;height:35px;border-radius:50%;background:#fff;border:2px solid #15803d;box-shadow:0 2px 6px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer';
-  el.innerHTML = '<svg width="21" height="21" viewBox="0 0 24 24" fill="#15803d"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
+  el.style.cssText = 'width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #15803d;box-shadow:0 2px 6px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer';
+  el.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#15803d"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
   return el;
 };
 
@@ -270,7 +270,7 @@ export default function MapaCalor() {
     marcadores.current.forEach(mk => mk.remove());
     marcadores.current = (datos.sucursales || []).map(sc => new maplibregl.Marker({ element: crearIconoFarmacia() })
       .setLngLat([sc.lng, sc.lat])
-      .setPopup(new maplibregl.Popup({ offset: 22 }).setText(sc.nombre))
+      .setPopup(new maplibregl.Popup({ offset: 17 }).setText(sc.nombre))
       .addTo(m));
     // Encuadra todas las farmacias; sin ninguna, queda en el centro de Catamarca.
     if (datos.sucursales?.length) {
