@@ -155,6 +155,8 @@ export default function MapaCalor() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [mapaListo, setMapaListo] = useState(false);
+  // 'calor' = zonas de calor (con puntos chicos); 'puntos' = un punto rojo por ubicación.
+  const [vista, setVista] = useState('calor');
 
   const contenedor = useRef(null);
   const mapa = useRef(null);
@@ -184,6 +186,19 @@ export default function MapaCalor() {
     window.addEventListener('pointermove', mover);
     window.addEventListener('pointerup', soltar);
   };
+
+  // Cambia entre zonas de calor y puntos rojos.
+  useEffect(() => {
+    const m = mapa.current;
+    if (!m || !mapaListo) return;
+    const puntos = vista === 'puntos';
+    m.setLayoutProperty('calor', 'visibility', puntos ? 'none' : 'visible');
+    m.setPaintProperty('puntos', 'circle-color', puntos ? '#ef4444' : '#fde047');
+    m.setPaintProperty('puntos', 'circle-stroke-color', puntos ? '#ffffff' : '#0e1d2e');
+    m.setPaintProperty('puntos', 'circle-radius', puntos
+      ? ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 6.5, 17, 10]
+      : ['interpolate', ['linear'], ['zoom'], 10, 1.8, 14, 3.2, 17, 5]);
+  }, [vista, mapaListo]);
 
   // Al cambiar el tamaño de la caja, el mapa se reacomoda.
   useEffect(() => {
@@ -293,6 +308,10 @@ export default function MapaCalor() {
               {p.label}
             </button>
           ))}
+        </div>
+        <div className="flex gap-1.5" role="group" aria-label="Tipo de vista">
+          <button type="button" onClick={() => setVista('calor')} className={boton(vista === 'calor')}>Zonas de calor</button>
+          <button type="button" onClick={() => setVista('puntos')} className={boton(vista === 'puntos')}>Puntos</button>
         </div>
         {periodo === 'rango' && (
           <>
