@@ -27,10 +27,10 @@ const PERIODOS = [
 // Ícono de farmacia: cruz verde sobre círculo blanco (SVG, sin imágenes externas).
 const iconoFarmacia = L.divIcon({
   className: '',
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
-  popupAnchor: [0, -14],
-  html: '<div style="width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid #15803d;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#15803d"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></div>'
+  iconSize: [46, 46],
+  iconAnchor: [23, 23],
+  popupAnchor: [0, -23],
+  html: '<div style="width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid #15803d;box-shadow:0 2px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="#15803d"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></div>'
 });
 
 const inputFecha = 'px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-xs bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100';
@@ -76,10 +76,16 @@ export default function MapaCalor() {
   useEffect(() => {
     const m = L.map(contenedor.current, { scrollWheelZoom: false })
       .setView([CENTRO_POR_DEFECTO.lat, CENTRO_POR_DEFECTO.lng], CENTRO_POR_DEFECTO.zoom);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
+    // Mapa base limpio (Esri gris claro, sin clave): sin comercios ni puntos
+    // de interés, solo calles y barrios, para que se vean nada más que las
+    // farmacias. (CARTO y OpenStreetMap estándar traen comercios o piden clave.)
+    const base = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas';
+    L.tileLayer(`${base}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, {
+      minZoom: 11,
+      maxZoom: 16,
+      attribution: 'Tiles &copy; Esri'
     }).addTo(m);
+    L.tileLayer(`${base}/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { minZoom: 11, maxZoom: 16 }).addTo(m);
     mapa.current = m;
     capaFarmacias.current = L.layerGroup().addTo(m);
     capaCalor.current = new HeatLayer([], { radius: 24, blur: 18, maxZoom: 16, minOpacity: 0.35 }).addTo(m);
@@ -97,8 +103,14 @@ export default function MapaCalor() {
     for (const sc of datos.sucursales || []) {
       L.marker([sc.lat, sc.lng], { icon: iconoFarmacia, title: sc.nombre }).bindPopup(sc.nombre).addTo(capaFarmacias.current);
     }
-    const c = datos.centro || CENTRO_POR_DEFECTO;
-    mapa.current.setView([c.lat, c.lng], c.zoom);
+    // Encuadra todas las farmacias; sin ninguna, queda en el centro de Catamarca.
+    const farmacias = (datos.sucursales || []).map(sc => [sc.lat, sc.lng]);
+    if (farmacias.length) {
+      mapa.current.fitBounds(farmacias, { padding: [50, 50], maxZoom: 15 });
+    } else {
+      const c = datos.centro || CENTRO_POR_DEFECTO;
+      mapa.current.setView([c.lat, c.lng], c.zoom);
+    }
   }, [datos]);
 
   const boton = (activo) => `px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
