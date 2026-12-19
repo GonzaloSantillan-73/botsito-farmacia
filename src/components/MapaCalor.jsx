@@ -111,6 +111,18 @@ const ESTILO_MAPA = {
 };
 
 // Calor de compras: amarillo → naranja → rojo, para que se vea sobre el fondo oscuro.
+// Cada compra como un punto, encima del calor (se agranda un poco al acercarse).
+const CAPA_PUNTOS = {
+  id: 'puntos', type: 'circle', source: 'compras',
+  paint: {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 14, 4.5, 17, 7],
+    'circle-color': '#fde047',
+    'circle-stroke-color': '#0e1d2e',
+    'circle-stroke-width': 1.2,
+    'circle-opacity': 0.95
+  }
+};
+
 const CAPA_CALOR = {
   id: 'calor', type: 'heatmap', source: 'compras',
   paint: {
@@ -126,8 +138,8 @@ const CAPA_CALOR = {
 // Ícono de farmacia: cruz verde sobre círculo blanco (SVG, sin imágenes externas).
 const crearIconoFarmacia = () => {
   const el = document.createElement('div');
-  el.style.cssText = 'width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid #15803d;box-shadow:0 2px 6px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer';
-  el.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="#15803d"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
+  el.style.cssText = 'width:35px;height:35px;border-radius:50%;background:#fff;border:2px solid #15803d;box-shadow:0 2px 6px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer';
+  el.innerHTML = '<svg width="21" height="21" viewBox="0 0 24 24" fill="#15803d"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
   return el;
 };
 
@@ -218,6 +230,7 @@ export default function MapaCalor() {
     m.on('load', () => {
       // El calor va debajo de los nombres de calles y barrios.
       m.addLayer(CAPA_CALOR, 'rotulos-calles');
+      m.addLayer(CAPA_PUNTOS);
       mapa.current = m;
       setMapaListo(true);
     });
@@ -243,7 +256,7 @@ export default function MapaCalor() {
     marcadores.current.forEach(mk => mk.remove());
     marcadores.current = (datos.sucursales || []).map(sc => new maplibregl.Marker({ element: crearIconoFarmacia() })
       .setLngLat([sc.lng, sc.lat])
-      .setPopup(new maplibregl.Popup({ offset: 28 }).setText(sc.nombre))
+      .setPopup(new maplibregl.Popup({ offset: 22 }).setText(sc.nombre))
       .addTo(m));
     // Encuadra todas las farmacias; sin ninguna, queda en el centro de Catamarca.
     if (datos.sucursales?.length) {
