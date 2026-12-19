@@ -23,6 +23,15 @@ const PERIODOS = [
   { id: 'rango', label: 'Rango', ayuda: 'Elegí las fechas' }
 ];
 
+// Ícono de farmacia: cruz verde sobre círculo blanco (SVG, sin imágenes externas).
+const iconoFarmacia = L.divIcon({
+  className: '',
+  iconSize: [28, 28],
+  iconAnchor: [14, 14],
+  popupAnchor: [0, -14],
+  html: '<div style="width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid #15803d;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#15803d"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></div>'
+});
+
 const inputFecha = 'px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-xs bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100';
 
 export default function MapaCalor() {
@@ -36,6 +45,7 @@ export default function MapaCalor() {
   const contenedor = useRef(null);
   const mapa = useRef(null);
   const capaCalor = useRef(null);
+  const capaFarmacias = useRef(null);
 
   // Rango efectivo según el período elegido.
   const rango = periodo === 'rango'
@@ -74,13 +84,14 @@ export default function MapaCalor() {
         attribution: '&copy; OpenStreetMap'
       }).addTo(m);
       mapa.current = m;
+      capaFarmacias.current = L.layerGroup().addTo(m);
       capaCalor.current = L.heatLayer([], { radius: 24, blur: 18, maxZoom: 16, minOpacity: 0.35 }).addTo(m);
       // Si los datos llegaron antes que el mapa, se dibujan ahora.
       setDatos(d => (d ? { ...d } : d));
     });
     return () => {
       vivo = false;
-      if (mapa.current) { mapa.current.remove(); mapa.current = null; capaCalor.current = null; }
+      if (mapa.current) { mapa.current.remove(); mapa.current = null; capaCalor.current = null; capaFarmacias.current = null; }
     };
   }, []);
 
@@ -88,6 +99,10 @@ export default function MapaCalor() {
   useEffect(() => {
     if (!capaCalor.current || !datos) return;
     capaCalor.current.setLatLngs((datos.puntos || []).map(([lat, lng]) => [lat, lng, 0.5]));
+    capaFarmacias.current?.clearLayers();
+    for (const sc of datos.sucursales || []) {
+      L.marker([sc.lat, sc.lng], { icon: iconoFarmacia, title: sc.nombre }).bindPopup(sc.nombre).addTo(capaFarmacias.current);
+    }
     const c = datos.centro || CENTRO_POR_DEFECTO;
     mapa.current.setView([c.lat, c.lng], c.zoom);
   }, [datos]);

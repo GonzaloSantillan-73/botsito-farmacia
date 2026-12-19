@@ -2,6 +2,7 @@ import { supabase } from '../supabase.js';
 import { traerPorGruposDeIds } from './consultasEnGrupos.js';
 import { getModoPrueba } from './appConfig.js';
 import { traerPedidos, traerConsultasConVentaEditada } from './metricasPanel.js';
+import { getSucursalesActivas } from './sucursales.js';
 
 // Mapa de calor de Métricas: un punto por compra (pedido confirmado) en el
 // rango, en el lugar desde donde el cliente mandó su ubicación. Mismos
@@ -78,8 +79,14 @@ export const obtenerMapaCompras = async ({ startDate, endDate } = {}) => {
     if (punto) puntos.push([redondear(punto[0]), redondear(punto[1])]);
   }
 
+  // Farmacias activas con coordenadas, para marcarlas en el mapa.
+  const sucursales = (await getSucursalesActivas().catch(() => []))
+    .map(sc => ({ id: sc.id, nombre: sc.nombre, lat: num(sc.latitud), lng: num(sc.longitud) }))
+    .filter(sc => coordenadaValida(sc.lat, sc.lng));
+
   return {
     centro: CENTRO_MAPA,
+    sucursales,
     totalCompras: pedidos.length,
     conUbicacion: puntos.length,
     sinUbicacion: pedidos.length - puntos.length,
