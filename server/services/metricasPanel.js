@@ -85,7 +85,7 @@ const traerConversaciones = async (startDate, endDate) => {
 // Cotizador no se suman (manda la corrección, que está en conversations).
 // Se piden todas (son pocas) y no sólo las del rango, porque un pedido puede
 // caer en el rango aunque su consulta haya empezado antes.
-const traerConsultasConVentaEditada = async () => {
+export const traerConsultasConVentaEditada = async () => {
   const { data, error } = await traerTodasLasPaginas(() => supabase
     .from('conversations').select('id').not('venta_editada_at', 'is', null).order('id'));
   if (error?.code === '42703') return new Set();
@@ -106,7 +106,7 @@ const traerMotivosCierre = async (ids) => {
   return Object.fromEntries((data || []).map(c => [c.id, c.motivo_cierre]));
 };
 
-const traerPedidos = async (startDate, endDate) => {
+export const traerPedidos = async (startDate, endDate) => {
   const columnas = 'id, conversation_id, client_phone, total, subtotal, costo_envio, sucursal_id, confirmed_at';
   let { data, error } = await traerTodasLasPaginas(() => conRango(
     supabase.from('pedidos_confirmados').select(`${columnas}, envio_gratis`), 'confirmed_at', startDate, endDate
@@ -195,7 +195,7 @@ const traerHistorialSucursales = async (ids) => {
 
 // Envío gratis de un pedido: el dato guardado; para pedidos viejos se deduce
 // (costo > 0 = pago; costo 0 y subtotal >= mínimo = gratis; si no, sin dato).
-const tipoEnvio = (p) => {
+export const tipoEnvio = (p) => {
   if (p.envio_gratis === true) return 'gratis';
   if (p.envio_gratis === false) return Number(p.costo_envio) > 0 ? 'pago' : 'sin_costo';
   if (p.costo_envio == null) return 'sin_dato';

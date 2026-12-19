@@ -13,6 +13,7 @@ import { sendXlsx } from '../services/xlsxExport.js';
 import { generarExportChats, generarExportMetricas, generarExportSucursales } from '../services/exportCompleto.js';
 import { obtenerDetalleConsultas } from '../services/metricsDetalle.js';
 import { obtenerPanelMetricas } from '../services/metricasPanel.js';
+import { obtenerMapaCompras } from '../services/metricasMapa.js';
 import { traerTodasLasPaginas, traerPorGruposDeIds } from '../services/consultasEnGrupos.js';
 import { resolverNombresPorTelefono } from '../services/clientes.js';
 import { extraerCoordenadasDeUrl } from '../services/mapsLocation.js';
@@ -126,6 +127,17 @@ router.get('/metrics/panel', async (req, res) => {
   } catch (error) {
     console.error('❌ [DEBUG-ROUTES-API] Error en GET /metrics/panel:', { error, message: error.message, stack: error.stack });
     res.status(500).json({ error: 'No se pudieron calcular las métricas.' });
+  }
+});
+
+// Mapa de calor de compras (ver server/services/metricasMapa.js). Sólo administración.
+router.get('/metrics/mapa', async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+    res.status(200).json(await obtenerMapaCompras({ startDate, endDate }));
+  } catch (error) {
+    console.error('❌ [DEBUG-ROUTES-API] Error en GET /metrics/mapa:', { error, message: error.message, stack: error.stack });
+    res.status(500).json({ error: 'No se pudo armar el mapa.' });
   }
 });
 

@@ -5,6 +5,7 @@ import { procesarMensajeBot } from '../services/bot.js';
 import { findOrCreateSession, TERMINAL_STATUSES } from '../services/sessionManager.js';
 import { getConversationAwaitingRating, isValidRatingReply, normalizarRespuestaRating, guardarCalificacionAtencion, guardarCalificacionProducto, descartarEncuestaPendiente, getConversacionRecienDespedida } from '../services/ratingSurvey.js';
 import { analizarPdf, esDocumentoPdf } from '../services/pdfSecurity.js';
+import { coordenadasDeMensajeEntrante, guardarUltimaUbicacion } from '../services/ubicacionCliente.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -510,6 +511,14 @@ router.post('/', async (req, res) => {
            console.error('[WEBHOOK] ❌ ERROR FATAL INSERTANDO MENSAJE EN SUPABASE:', insertError);
         } else {
            console.log(`[WEBHOOK] ✅ Mensaje insertado correctamente:`, insertData);
+           // La última ubicación que manda el cliente queda en su ficha (sin
+           // esperar: resolver un link corto de Maps puede demorar).
+           if (insertData?.[0]?.id && (mediaTypeDB === 'location' || mediaTypeDB === 'text')) {
+             const idMensaje = insertData[0].id;
+             coordenadasDeMensajeEntrante({ mediaType: mediaTypeDB, texto: messageText })
+               .then(ubicacion => ubicacion && guardarUltimaUbicacion({ clientPhone, messageId: idMensaje, ubicacion }))
+               .catch(err => console.error('[WEBHOOK] ⚠️ No se pudo guardar la ubicación en la ficha:', err?.message || err));
+           }
         }
 
         console.log(`\n------------------------------------------------------`);

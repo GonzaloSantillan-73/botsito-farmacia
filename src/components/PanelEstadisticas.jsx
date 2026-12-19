@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer, LineChart, Line, AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend
@@ -12,6 +12,9 @@ import { adminFetch } from '../lib/adminAuth';
 import StarRating, { coloresRating } from './StarRating';
 import MetricsBucketModal from './MetricsBucketModal';
 import CalificacionesModal from './CalificacionesModal';
+
+// Leaflet pesa: se baja recién cuando se abre el panel de estadísticas.
+const MapaCalor = lazy(() => import('./MapaCalor'));
 
 // Panel de Métricas y Estadísticas (etapa 3): pantalla de lo que calcula
 // GET /api/metrics/panel (server/services/metricasPanel.js). Sólo admin.
@@ -460,6 +463,11 @@ export default function PanelEstadisticas() {
               </div>
             </div>
           </Seccion>
+
+          {/* Mapa de calor de compras (con su propio período) */}
+          <Suspense fallback={<div className="text-sm text-gray-400 py-6 text-center">Cargando mapa...</div>}>
+            <MapaCalor />
+          </Suspense>
 
           {/* Ventas */}
           <Seccion titulo="Ventas y montos" descripcion="Pedidos confirmados y ventas marcadas como concretadas. Al eliminar un chat se descuentan sus pedidos.">
