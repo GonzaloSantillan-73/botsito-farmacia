@@ -115,7 +115,7 @@ const ESTILO_MAPA = {
 const CAPA_PUNTOS = {
   id: 'puntos', type: 'circle', source: 'compras',
   paint: {
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 14, 4.5, 17, 7],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 14, 3.2, 17, 5],
     'circle-color': '#fde047',
     'circle-stroke-color': '#0e1d2e',
     'circle-stroke-width': 1.2,
@@ -127,11 +127,13 @@ const CAPA_CALOR = {
   id: 'calor', type: 'heatmap', source: 'compras',
   paint: {
     'heatmap-weight': 1,
-    'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 0.7, 16, 2],
-    'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 12, 13, 24, 16, 48],
+    'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 1.4, 16, 3.5],
+    'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 24, 13, 48, 16, 100],
+    // Zonas de calor: de amarillo suave en las zonas con pocas compras a rojo intenso donde hay más.
     'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'],
-      0, 'rgba(253,224,71,0)', 0.2, 'rgba(253,224,71,0.6)', 0.55, '#f97316', 1, '#ef4444'],
-    'heatmap-opacity': 0.9
+      0, 'rgba(250,204,21,0)', 0.1, 'rgba(250,204,21,0.45)', 0.3, 'rgba(249,115,22,0.75)',
+      0.5, 'rgba(239,68,68,0.85)', 0.75, '#dc2626', 1, '#991b1b'],
+    'heatmap-opacity': 0.85
   }
 };
 
