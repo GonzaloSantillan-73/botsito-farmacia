@@ -1,4 +1,4 @@
-// Datos de prueba para el mapa de calor de Métricas: ~200 compras repartidas por
+// Datos de prueba para el mapa de calor de Métricas: ~400 compras repartidas por
 // San Fernando del Valle de Catamarca, con zonas de más y de menos ventas.
 //
 //   node server/scripts/datosPruebaMapa.js cargar    -> crea las compras de prueba
@@ -15,7 +15,7 @@ import { supabase } from '../supabase.js';
 
 const REF_BASE_DE_PRUEBA = 'jcmpvpaytlgvirfdugwg';
 const PREFIJO_TELEFONO = '54999900';
-const CANTIDAD = 200;
+const CANTIDAD = 400;
 const DIAS_ATRAS = 60;
 
 if (!String(process.env.SUPABASE_URL || '').includes(REF_BASE_DE_PRUEBA)) {
@@ -23,15 +23,17 @@ if (!String(process.env.SUPABASE_URL || '').includes(REF_BASE_DE_PRUEBA)) {
   process.exit(1);
 }
 
-// Zonas de la ciudad: peso = cuántas compras caen ahí; sigma = qué tan dispersas (grados).
+// Zonas de la ciudad: peso = cuántas compras caen ahí; sigma = qué tan dispersas (grados);
+// gratis = probabilidad de que la compra de esa zona haya tenido envío gratis (así hay
+// zonas donde predomina el envío gratis y otras donde predomina el envío cobrado).
 const ZONAS = [
-  { nombre: 'Centro', lat: -28.4686, lng: -65.7795, peso: 55, sigma: 0.0035 },
-  { nombre: 'Norte / Choya', lat: -28.4500, lng: -65.7850, peso: 32, sigma: 0.006 },
-  { nombre: 'Oeste / Achachay', lat: -28.4700, lng: -65.8000, peso: 28, sigma: 0.005 },
-  { nombre: 'Sur / Luis Franco', lat: -28.4970, lng: -65.7870, peso: 24, sigma: 0.006 },
-  { nombre: 'Este / Los Ejidos', lat: -28.4650, lng: -65.7600, peso: 16, sigma: 0.006 },
-  { nombre: 'Sur-oeste / Valle Chico', lat: -28.5100, lng: -65.8040, peso: 11, sigma: 0.006 },
-  { nombre: 'Dispersas', lat: -28.4750, lng: -65.7850, peso: 10, sigma: 0.025 }
+  { nombre: 'Centro', lat: -28.4686, lng: -65.7795, peso: 55, sigma: 0.0035, gratis: 0.5 },
+  { nombre: 'Norte / Choya', lat: -28.4500, lng: -65.7850, peso: 32, sigma: 0.006, gratis: 0.92 },
+  { nombre: 'Oeste / Achachay', lat: -28.4700, lng: -65.8000, peso: 28, sigma: 0.005, gratis: 0.85 },
+  { nombre: 'Sur / Luis Franco', lat: -28.4970, lng: -65.7870, peso: 24, sigma: 0.006, gratis: 0.12 },
+  { nombre: 'Este / Los Ejidos', lat: -28.4650, lng: -65.7600, peso: 16, sigma: 0.006, gratis: 0.08 },
+  { nombre: 'Sur-oeste / Valle Chico', lat: -28.5100, lng: -65.8040, peso: 11, sigma: 0.006, gratis: 0.1 },
+  { nombre: 'Dispersas', lat: -28.4750, lng: -65.7850, peso: 10, sigma: 0.025, gratis: 0.5 }
 ];
 
 const aleatorioNormal = () => {
@@ -73,7 +75,7 @@ const cargar = async () => {
     const fecha = new Date(ahora - Math.random() * DIAS_ATRAS * 86400000).toISOString();
     const telefono = `${PREFIJO_TELEFONO}${String(i).padStart(4, '0')}`;
     const subtotal = Math.round((6000 + Math.random() * 40000) / 100) * 100;
-    const envioGratis = subtotal >= 20000 && Math.random() < 0.7;
+    const envioGratis = Math.random() < zona.gratis;
     const costoEnvio = envioGratis ? 0 : 1500;
     const id = crypto.randomUUID();
 
