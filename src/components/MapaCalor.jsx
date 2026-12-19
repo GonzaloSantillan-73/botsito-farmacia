@@ -74,21 +74,28 @@ export default function MapaCalor() {
 
   // El mapa se crea una sola vez.
   useEffect(() => {
-    const m = L.map(contenedor.current, { scrollWheelZoom: false })
+    // Zoom con la ruedita del mouse (y con los botones + y −).
+    const m = L.map(contenedor.current, { scrollWheelZoom: true })
       .setView([CENTRO_POR_DEFECTO.lat, CENTRO_POR_DEFECTO.lng], CENTRO_POR_DEFECTO.zoom);
-    // Mapa base limpio (Esri gris claro, sin clave): sin comercios ni puntos
+    // Mapa base limpio (Esri gris oscuro, sin clave): sin comercios ni puntos
     // de interés, solo calles y barrios, para que se vean nada más que las
     // farmacias. (CARTO y OpenStreetMap estándar traen comercios o piden clave.)
+    // El filtro lo tiñe de azul petróleo, parecido al modo oscuro de Google Maps.
     const base = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas';
-    L.tileLayer(`${base}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, {
+    L.tileLayer(`${base}/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, {
       minZoom: 11,
       maxZoom: 16,
       attribution: 'Tiles &copy; Esri'
     }).addTo(m);
-    L.tileLayer(`${base}/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { minZoom: 11, maxZoom: 16 }).addTo(m);
+    L.tileLayer(`${base}/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { minZoom: 11, maxZoom: 16 }).addTo(m);
+    m.getPane('tilePane').style.filter = 'sepia(1) hue-rotate(160deg) saturate(2.1) brightness(.85) contrast(1.2)';
     mapa.current = m;
     capaFarmacias.current = L.layerGroup().addTo(m);
-    capaCalor.current = new HeatLayer([], { radius: 24, blur: 18, maxZoom: 16, minOpacity: 0.35 }).addTo(m);
+    // Calor en tonos cálidos (amarillo → naranja → rojo) para que se vea sobre el fondo oscuro.
+    capaCalor.current = new HeatLayer([], {
+      radius: 24, blur: 18, maxZoom: 16, minOpacity: 0.4,
+      gradient: { 0.3: '#fde047', 0.6: '#f97316', 1: '#ef4444' }
+    }).addTo(m);
     return () => {
       m.remove();
       mapa.current = null; capaCalor.current = null; capaFarmacias.current = null;
