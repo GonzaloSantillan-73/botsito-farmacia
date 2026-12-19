@@ -111,13 +111,14 @@ const ESTILO_MAPA = {
 };
 
 // Calor de compras: amarillo → naranja → rojo, para que se vea sobre el fondo oscuro.
-// Cada compra como un punto, encima del calor (se agranda un poco al acercarse).
+// Cada compra como un punto rojo (se agranda un poco al acercarse). Es una vista aparte de las zonas rojas.
 const CAPA_PUNTOS = {
   id: 'puntos', type: 'circle', source: 'compras',
+  layout: { visibility: 'none' },
   paint: {
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 14, 3.2, 17, 5],
-    'circle-color': '#fde047',
-    'circle-stroke-color': '#0e1d2e',
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 6.5, 17, 10],
+    'circle-color': '#ef4444',
+    'circle-stroke-color': '#ffffff',
     'circle-stroke-width': 1.2,
     'circle-opacity': 0.95
   }
@@ -187,17 +188,13 @@ export default function MapaCalor() {
     window.addEventListener('pointerup', soltar);
   };
 
-  // Cambia entre zonas de calor y puntos rojos.
+  // Se muestra una vista u la otra, nunca las dos juntas: zonas rojas o puntos rojos.
   useEffect(() => {
     const m = mapa.current;
     if (!m || !mapaListo) return;
     const puntos = vista === 'puntos';
     m.setLayoutProperty('calor', 'visibility', puntos ? 'none' : 'visible');
-    m.setPaintProperty('puntos', 'circle-color', puntos ? '#ef4444' : '#fde047');
-    m.setPaintProperty('puntos', 'circle-stroke-color', puntos ? '#ffffff' : '#0e1d2e');
-    m.setPaintProperty('puntos', 'circle-radius', puntos
-      ? ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 6.5, 17, 10]
-      : ['interpolate', ['linear'], ['zoom'], 10, 1.8, 14, 3.2, 17, 5]);
+    m.setLayoutProperty('puntos', 'visibility', puntos ? 'visible' : 'none');
   }, [vista, mapaListo]);
 
   // Al cambiar el tamaño de la caja, el mapa se reacomoda.
@@ -309,9 +306,12 @@ export default function MapaCalor() {
             </button>
           ))}
         </div>
-        <div className="flex gap-1.5" role="group" aria-label="Tipo de vista">
-          <button type="button" onClick={() => setVista('calor')} className={boton(vista === 'calor')}>Zonas de calor</button>
-          <button type="button" onClick={() => setVista('puntos')} className={boton(vista === 'puntos')}>Puntos</button>
+        <div>
+          <label htmlFor="mapa-vista" className="block text-[11px] text-gray-500 dark:text-gray-400 mb-1">Ver como</label>
+          <select id="mapa-vista" value={vista} onChange={(e) => setVista(e.target.value)} className={inputFecha}>
+            <option value="calor">Zonas rojas</option>
+            <option value="puntos">Puntos</option>
+          </select>
         </div>
         {periodo === 'rango' && (
           <>
