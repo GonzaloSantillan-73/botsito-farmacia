@@ -79,8 +79,13 @@ export const obtenerMapaCompras = async ({ startDate, endDate } = {}) => {
     if (punto) puntos.push([redondear(punto[0]), redondear(punto[1])]);
   }
 
-  // Farmacias activas con coordenadas, para marcarlas en el mapa.
+  // Farmacias que tienen usuario cargado (Usuarios de sucursales) y coordenadas,
+  // para marcarlas en el mapa.
+  const { data: usuarios, error: usuariosError } = await supabase.from('staff_users').select('sucursal_id');
+  if (usuariosError) throw usuariosError;
+  const conUsuario = new Set((usuarios || []).map(u => u.sucursal_id));
   const sucursales = (await getSucursalesActivas().catch(() => []))
+    .filter(sc => conUsuario.has(sc.id))
     .map(sc => ({ id: sc.id, nombre: sc.nombre, lat: num(sc.latitud), lng: num(sc.longitud) }))
     .filter(sc => coordenadaValida(sc.lat, sc.lng));
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { HeatLayer } from 'leaflet.heat';
 import { adminFetch } from '../lib/adminAuth';
 
 // Mapa de calor de compras (Métricas y Estadísticas): una compra = un punto,
@@ -71,27 +72,20 @@ export default function MapaCalor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodo, desde, hasta]);
 
-  // El mapa se crea una sola vez; leaflet.heat necesita L global.
+  // El mapa se crea una sola vez.
   useEffect(() => {
-    let vivo = true;
-    window.L = L;
-    import('leaflet.heat').then(() => {
-      if (!vivo || !contenedor.current || mapa.current) return;
-      const m = L.map(contenedor.current, { scrollWheelZoom: false })
-        .setView([CENTRO_POR_DEFECTO.lat, CENTRO_POR_DEFECTO.lng], CENTRO_POR_DEFECTO.zoom);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
-      }).addTo(m);
-      mapa.current = m;
-      capaFarmacias.current = L.layerGroup().addTo(m);
-      capaCalor.current = L.heatLayer([], { radius: 24, blur: 18, maxZoom: 16, minOpacity: 0.35 }).addTo(m);
-      // Si los datos llegaron antes que el mapa, se dibujan ahora.
-      setDatos(d => (d ? { ...d } : d));
-    });
+    const m = L.map(contenedor.current, { scrollWheelZoom: false })
+      .setView([CENTRO_POR_DEFECTO.lat, CENTRO_POR_DEFECTO.lng], CENTRO_POR_DEFECTO.zoom);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(m);
+    mapa.current = m;
+    capaFarmacias.current = L.layerGroup().addTo(m);
+    capaCalor.current = new HeatLayer([], { radius: 24, blur: 18, maxZoom: 16, minOpacity: 0.35 }).addTo(m);
     return () => {
-      vivo = false;
-      if (mapa.current) { mapa.current.remove(); mapa.current = null; capaCalor.current = null; capaFarmacias.current = null; }
+      m.remove();
+      mapa.current = null; capaCalor.current = null; capaFarmacias.current = null;
     };
   }, []);
 
