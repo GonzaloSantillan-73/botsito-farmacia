@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import { HeatLayer } from 'leaflet.heat';
+import * as maplibregl from 'maplibre-gl';
+// MapLibre 6 busca su worker junto al módulo; empaquetado con Vite no queda ahí, así que se le indica.
+import urlWorkerMapa from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { adminFetch } from '../lib/adminAuth';
 
 // Mapa de calor de compras (Métricas y Estadísticas): una compra = un punto,
@@ -11,6 +12,12 @@ import { adminFetch } from '../lib/adminAuth';
 // Tiene su propio período (Semana / Mes / Año / Rango) para poder mirar el
 // mapa por una ventana distinta a la del resto del panel. Arranca centrado en
 // San Fernando del Valle de Catamarca.
+//
+// El mapa es vectorial (OpenFreeMap, gratis y sin clave) con un estilo propio
+// en azul petróleo: calles y nombres de barrios, parques y montes en verde,
+// agua más oscura, y sin comercios ni puntos de interés.
+
+maplibregl.setWorkerUrl(urlWorkerMapa);
 
 const CENTRO_POR_DEFECTO = { lat: -28.4696, lng: -65.7795, zoom: 13 };
 
@@ -24,14 +31,105 @@ const PERIODOS = [
   { id: 'rango', label: 'Rango', ayuda: 'Elegí las fechas' }
 ];
 
+// Colores del mapa.
+const COLOR = {
+  tierra: '#16293d',
+  agua: '#08121f',
+  parque: '#2a7a4b',
+  monte: '#1b5236',
+  pastizal: '#1d4c34',
+  roca: '#34463f',
+  arena: '#2b3a40',
+  calle: '#2f4d6b',
+  calleMayor: '#3f6489',
+  textoLugar: '#a9cbe6',
+  textoCalle: '#7ea6c9',
+  halo: '#0e1d2e'
+};
+
+const CLASES_CALLE = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track'];
+const CLASES_CALLE_MAYOR = ['motorway', 'trunk', 'primary', 'secondary'];
+const FUENTE_TEXTO = ['Noto Sans Regular'];
+
+const ESTILO_MAPA = {
+  version: 8,
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: {
+    omt: {
+      type: 'vector',
+      url: 'https://tiles.openfreemap.org/planet',
+      attribution: '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> &copy; OpenMapTiles, datos de OpenStreetMap'
+    },
+    compras: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+  },
+  layers: [
+    { id: 'fondo', type: 'background', paint: { 'background-color': COLOR.tierra } },
+    {
+      id: 'cobertura', type: 'fill', source: 'omt', 'source-layer': 'landcover',
+      paint: {
+        'fill-color': ['match', ['get', 'class'],
+          'wood', COLOR.monte, 'grass', COLOR.pastizal, 'farmland', COLOR.pastizal,
+          'wetland', COLOR.monte, 'rock', COLOR.roca, 'sand', COLOR.arena, COLOR.tierra]
+      }
+    },
+    {
+      id: 'uso-verde', type: 'fill', source: 'omt', 'source-layer': 'landuse',
+      filter: ['in', ['get', 'class'], ['literal', ['park', 'playground', 'garden', 'cemetery', 'pitch', 'recreation_ground', 'village_green', 'grass']]],
+      paint: { 'fill-color': COLOR.parque }
+    },
+    { id: 'parques', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': COLOR.parque, 'fill-opacity': 0.9 } },
+    { id: 'agua', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': COLOR.agua } },
+    {
+      id: 'rios', type: 'line', source: 'omt', 'source-layer': 'waterway',
+      paint: { 'line-color': COLOR.agua, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 16, 4] }
+    },
+    {
+      id: 'calles-menores', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 13,
+      filter: ['all', ['in', ['get', 'class'], ['literal', CLASES_CALLE]], ['!', ['in', ['get', 'class'], ['literal', CLASES_CALLE_MAYOR]]]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLOR.calle, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 0.6, 16, 3] }
+    },
+    {
+      id: 'calles-mayores', type: 'line', source: 'omt', 'source-layer': 'transportation',
+      filter: ['in', ['get', 'class'], ['literal', CLASES_CALLE_MAYOR]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLOR.calleMayor, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 16, 5] }
+    },
+    {
+      id: 'rotulos-calles', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 14,
+      filter: ['in', ['get', 'class'], ['literal', CLASES_CALLE]],
+      layout: { 'text-field': ['get', 'name'], 'text-font': FUENTE_TEXTO, 'text-size': 11, 'symbol-placement': 'line' },
+      paint: { 'text-color': COLOR.textoCalle, 'text-halo-color': COLOR.halo, 'text-halo-width': 1.5 }
+    },
+    {
+      id: 'rotulos-lugares', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 10,
+      filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village', 'suburb', 'neighbourhood']]],
+      layout: { 'text-field': ['get', 'name'], 'text-font': FUENTE_TEXTO, 'text-size': ['match', ['get', 'class'], 'city', 16, 'town', 14, 12], 'text-max-width': 8 },
+      paint: { 'text-color': COLOR.textoLugar, 'text-halo-color': COLOR.halo, 'text-halo-width': 1.5 }
+    }
+  ]
+};
+
+// Calor de compras: amarillo → naranja → rojo, para que se vea sobre el fondo oscuro.
+const CAPA_CALOR = {
+  id: 'calor', type: 'heatmap', source: 'compras',
+  paint: {
+    'heatmap-weight': 1,
+    'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 0.7, 16, 2],
+    'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 12, 13, 24, 16, 48],
+    'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'],
+      0, 'rgba(253,224,71,0)', 0.2, 'rgba(253,224,71,0.6)', 0.55, '#f97316', 1, '#ef4444'],
+    'heatmap-opacity': 0.9
+  }
+};
+
 // Ícono de farmacia: cruz verde sobre círculo blanco (SVG, sin imágenes externas).
-const iconoFarmacia = L.divIcon({
-  className: '',
-  iconSize: [46, 46],
-  iconAnchor: [23, 23],
-  popupAnchor: [0, -23],
-  html: '<div style="width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid #15803d;box-shadow:0 2px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="#15803d"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></div>'
-});
+const crearIconoFarmacia = () => {
+  const el = document.createElement('div');
+  el.style.cssText = 'width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid #15803d;box-shadow:0 2px 6px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer';
+  el.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="#15803d"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
+  return el;
+};
 
 const inputFecha = 'px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-xs bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100';
 
@@ -42,11 +140,11 @@ export default function MapaCalor() {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [mapaListo, setMapaListo] = useState(false);
 
   const contenedor = useRef(null);
   const mapa = useRef(null);
-  const capaCalor = useRef(null);
-  const capaFarmacias = useRef(null);
+  const marcadores = useRef([]);
 
   // Rango efectivo según el período elegido.
   const rango = periodo === 'rango'
@@ -72,53 +170,58 @@ export default function MapaCalor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodo, desde, hasta]);
 
-  // El mapa se crea una sola vez.
+  // El mapa se crea una sola vez. Zoom con la ruedita del mouse y con los botones + y −.
   useEffect(() => {
-    // Zoom con la ruedita del mouse (y con los botones + y −).
-    const m = L.map(contenedor.current, { scrollWheelZoom: true })
-      .setView([CENTRO_POR_DEFECTO.lat, CENTRO_POR_DEFECTO.lng], CENTRO_POR_DEFECTO.zoom);
-    // Mapa base limpio (Esri gris oscuro, sin clave): sin comercios ni puntos
-    // de interés, solo calles y barrios, para que se vean nada más que las
-    // farmacias. (CARTO y OpenStreetMap estándar traen comercios o piden clave.)
-    // El filtro lo tiñe de azul petróleo, parecido al modo oscuro de Google Maps.
-    const base = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas';
-    L.tileLayer(`${base}/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, {
-      minZoom: 11,
-      maxZoom: 16,
-      attribution: 'Tiles &copy; Esri'
-    }).addTo(m);
-    L.tileLayer(`${base}/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { minZoom: 11, maxZoom: 16 }).addTo(m);
-    m.getPane('tilePane').style.filter = 'sepia(1) hue-rotate(160deg) saturate(2.1) brightness(.85) contrast(1.2)';
-    mapa.current = m;
-    capaFarmacias.current = L.layerGroup().addTo(m);
-    // Calor en tonos cálidos (amarillo → naranja → rojo) para que se vea sobre el fondo oscuro.
-    capaCalor.current = new HeatLayer([], {
-      radius: 24, blur: 18, maxZoom: 16, minOpacity: 0.4,
-      gradient: { 0.3: '#fde047', 0.6: '#f97316', 1: '#ef4444' }
-    }).addTo(m);
+    const m = new maplibregl.Map({
+      container: contenedor.current,
+      style: ESTILO_MAPA,
+      center: [CENTRO_POR_DEFECTO.lng, CENTRO_POR_DEFECTO.lat],
+      zoom: CENTRO_POR_DEFECTO.zoom,
+      minZoom: 10,
+      maxZoom: 17,
+      attributionControl: { compact: true }
+    });
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+    m.on('load', () => {
+      // El calor va debajo de los nombres de calles y barrios.
+      m.addLayer(CAPA_CALOR, 'rotulos-calles');
+      mapa.current = m;
+      setMapaListo(true);
+    });
     return () => {
+      marcadores.current.forEach(mk => mk.remove());
+      marcadores.current = [];
+      mapa.current = null;
+      setMapaListo(false);
       m.remove();
-      mapa.current = null; capaCalor.current = null; capaFarmacias.current = null;
     };
   }, []);
 
-  // Cada vez que cambian los datos, se redibuja el calor.
+  // Cada vez que cambian los datos (o el mapa termina de cargar), se redibuja.
   useEffect(() => {
-    if (!capaCalor.current || !datos) return;
-    capaCalor.current.setLatLngs((datos.puntos || []).map(([lat, lng]) => [lat, lng, 0.5]));
-    capaFarmacias.current?.clearLayers();
-    for (const sc of datos.sucursales || []) {
-      L.marker([sc.lat, sc.lng], { icon: iconoFarmacia, title: sc.nombre }).bindPopup(sc.nombre).addTo(capaFarmacias.current);
-    }
+    const m = mapa.current;
+    if (!m || !mapaListo || !datos) return;
+    m.getSource('compras').setData({
+      type: 'FeatureCollection',
+      features: (datos.puntos || []).map(([lat, lng]) => ({
+        type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lng, lat] }
+      }))
+    });
+    marcadores.current.forEach(mk => mk.remove());
+    marcadores.current = (datos.sucursales || []).map(sc => new maplibregl.Marker({ element: crearIconoFarmacia() })
+      .setLngLat([sc.lng, sc.lat])
+      .setPopup(new maplibregl.Popup({ offset: 28 }).setText(sc.nombre))
+      .addTo(m));
     // Encuadra todas las farmacias; sin ninguna, queda en el centro de Catamarca.
-    const farmacias = (datos.sucursales || []).map(sc => [sc.lat, sc.lng]);
-    if (farmacias.length) {
-      mapa.current.fitBounds(farmacias, { padding: [50, 50], maxZoom: 15 });
+    if (datos.sucursales?.length) {
+      const limites = new maplibregl.LngLatBounds();
+      datos.sucursales.forEach(sc => limites.extend([sc.lng, sc.lat]));
+      m.fitBounds(limites, { padding: 60, maxZoom: 15, duration: 0 });
     } else {
       const c = datos.centro || CENTRO_POR_DEFECTO;
-      mapa.current.setView([c.lat, c.lng], c.zoom);
+      m.jumpTo({ center: [c.lng, c.lat], zoom: c.zoom });
     }
-  }, [datos]);
+  }, [datos, mapaListo]);
 
   const boton = (activo) => `px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
     activo
