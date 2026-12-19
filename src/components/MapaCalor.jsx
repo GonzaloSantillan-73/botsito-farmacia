@@ -145,6 +145,39 @@ export default function MapaCalor() {
   const contenedor = useRef(null);
   const mapa = useRef(null);
   const marcadores = useRef([]);
+  const caja = useRef(null);
+  // Tamaño del mapa, que se cambia arrastrando sus bordes (ancho null = todo el ancho disponible).
+  const [tamano, setTamano] = useState({ ancho: null, alto: 384 });
+
+  // Arrastrar el borde derecho, el inferior o la esquina para agrandar o achicar el mapa.
+  const arrastrar = (modo) => (e) => {
+    e.preventDefault();
+    const inicio = { x: e.clientX, y: e.clientY, ancho: caja.current.offsetWidth, alto: caja.current.offsetHeight };
+    const maxAncho = caja.current.parentElement.clientWidth;
+    const limitar = (n, min, max) => Math.max(min, Math.min(max, n));
+    const mover = (ev) => {
+      setTamano(t => ({
+        ancho: modo !== 'alto' ? limitar(inicio.ancho + ev.clientX - inicio.x, 320, maxAncho) : t.ancho,
+        alto: modo !== 'ancho' ? limitar(inicio.alto + ev.clientY - inicio.y, 240, 1000) : t.alto
+      }));
+    };
+    const soltar = () => {
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', soltar);
+      document.body.style.userSelect = '';
+    };
+    document.body.style.userSelect = 'none';
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltar);
+  };
+
+  // Al cambiar el tamaño de la caja, el mapa se reacomoda.
+  useEffect(() => {
+    if (!contenedor.current || !mapaListo) return undefined;
+    const obs = new ResizeObserver(() => mapa.current?.resize());
+    obs.observe(contenedor.current);
+    return () => obs.disconnect();
+  }, [mapaListo]);
 
   // Rango efectivo según el período elegido.
   const rango = periodo === 'rango'
@@ -270,15 +303,22 @@ export default function MapaCalor() {
         <p className="text-xs text-rose-600 dark:text-rose-400">La fecha "Desde" no puede ser posterior a "Hasta".</p>
       )}
 
-      <div className="relative">
-        <div ref={contenedor} className="h-96 w-full rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 z-0" />
-        {datos && !cargando && datos.conUbicacion === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <span className="bg-white/90 dark:bg-gray-900/90 text-xs text-gray-600 dark:text-gray-300 px-3 py-1.5 rounded-lg shadow">
-              No hay compras con ubicación en este período
-            </span>
-          </div>
-        )}
+      <div>
+        <div ref={caja} className="relative max-w-full" style={{ width: tamano.ancho ? `${tamano.ancho}px` : '100%', height: `${tamano.alto}px` }}>
+          <div ref={contenedor} className="h-full w-full rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 z-0" />
+          {datos && !cargando && datos.conUbicacion === 0 && (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <span className="bg-white/90 dark:bg-gray-900/90 text-xs text-gray-600 dark:text-gray-300 px-3 py-1.5 rounded-lg shadow">
+                No hay compras con ubicación en este período
+              </span>
+            </div>
+          )}
+          {/* Bordes para agrandar o achicar el mapa arrastrando */}
+          <div onPointerDown={arrastrar('ancho')} title="Arrastrá para cambiar el ancho" className="absolute top-3 bottom-4 -right-1 w-2.5 cursor-ew-resize z-10 rounded hover:bg-blue-500/40" />
+          <div onPointerDown={arrastrar('alto')} title="Arrastrá para cambiar el alto" className="absolute left-3 right-4 -bottom-1 h-2.5 cursor-ns-resize z-10 rounded hover:bg-blue-500/40" />
+          <div onPointerDown={arrastrar('ambos')} title="Arrastrá para cambiar el tamaño" className="absolute -right-1 -bottom-1 w-4 h-4 cursor-nwse-resize z-10 rounded-sm bg-gray-400/70 hover:bg-blue-500" />
+        </div>
+        <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1.5">Podés agrandar o achicar el mapa arrastrando el borde derecho, el inferior o la esquina.</p>
       </div>
     </section>
   );
