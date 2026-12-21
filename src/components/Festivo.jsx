@@ -3,7 +3,7 @@ import React from 'react';
 // Decoración de fiestas: activa del 10 de diciembre al 5 de enero (inclusive,
 // sin importar el año). Se calcula con la fecha local del navegador.
 // Interruptor manual: ponelo en true para volver a activar la decoración.
-const DECORACION_ACTIVA = false;
+const DECORACION_ACTIVA = true;
 
 export function esTemporadaFestiva(fecha = new Date()) {
   if (!DECORACION_ACTIVA) return false;
