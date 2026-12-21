@@ -1,7 +1,7 @@
 import { supabase } from '../supabase.js';
 import { traerPorGruposDeIds } from './consultasEnGrupos.js';
 import { getModoPrueba } from './appConfig.js';
-import { traerPedidos, traerConsultasConVentaEditada, tipoEnvio } from './metricasPanel.js';
+import { traerPedidos, traerConversaciones, traerConsultasConVentaEditada, tipoEnvio } from './metricasPanel.js';
 import { getSucursalesActivas } from './sucursales.js';
 
 // Mapa de calor de Métricas: un punto por compra (pedido confirmado) en el
@@ -29,15 +29,27 @@ const redondear = (n) => Math.round(n * 1000) / 1000;
 const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
 
 export const obtenerMapaCompras = async ({ startDate, endDate, envio = "todas", sucursal = "" } = {}) => {
-  const [modoPrueba, ventasEditadas, pedidosTodos] = await Promise.all([
+  const [modoPrueba, ventasEditadas, pedidosTodos, conversacionesRango] = await Promise.all([
     getModoPrueba(),
     traerConsultasConVentaEditada(),
-    traerPedidos(startDate, endDate)
+    traerPedidos(startDate, endDate),
+    traerConversaciones(startDate, endDate)
   ]);
   const telPrueba = ultimos10(modoPrueba?.telefono);
   const esPrueba = (tel) => telPrueba.length === 10 && ultimos10(tel) === telPrueba;
-  const pedidos = pedidosTodos.filter(p => !esPrueba(p.client_phone) && !ventasEditadas.has(p.conversation_id))
-    .filter(p => envio !== "pago" && envio !== "gratis" ? true : tipoEnvio(p) === envio);
+  const pedidosValidos = pedidosTodos.filter(p => !esPrueba(p.client_phone) && !ventasEditadas.has(p.conversation_id));
+  const pedidosConEnvio = pedidosValidos.filter(p => envio !== "pago" && envio !== "gratis" ? true : tipoEnvio(p) === envio);
+
+  // Igual que el panel general: las ventas concretadas sin pedido guardado (no
+  // usaron el Cotizador) también son compras. No tienen dato de envío, así que
+  // sólo aparecen con "Todas".
+  const consultasConPedido = new Set(pedidosValidos.map(p => p.conversation_id).filter(Boolean));
+  const ventasSinPedido = envio !== "pago" && envio !== "gratis"
+    ? conversacionesRango
+        .filter(c => !esPrueba(c.client_phone) && c.sale_status === 'concretada' && !consultasConPedido.has(c.id) && c.sale_amount != null)
+        .map(c => ({ conversation_id: c.id, client_phone: c.client_phone, sucursal_id: c.sucursal_id }))
+    : [];
+  const pedidos = [...pedidosConEnvio, ...ventasSinPedido];
 
   const convIds = [...new Set(pedidos.map(p => p.conversation_id).filter(Boolean))];
   const telefonos = [...new Set(pedidos.map(p => p.client_phone).filter(Boolean))];
