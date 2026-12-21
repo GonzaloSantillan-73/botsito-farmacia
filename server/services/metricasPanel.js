@@ -67,7 +67,7 @@ const conRango = (query, campo, startDate, endDate) => {
   return q;
 };
 
-const traerConversaciones = async (startDate, endDate) => {
+export const traerConversaciones = async (startDate, endDate) => {
   const columnas = 'id, client_phone, status, sucursal_id, created_at, sale_status, sale_amount, rating, demora_inicial_ms, devuelta_por_sucursal_id, derivado_por_sucursal_id';
   const consultar = (cols) => traerTodasLasPaginas(() => conRango(
     supabase.from('conversations').select(cols),
