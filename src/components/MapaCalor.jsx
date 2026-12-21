@@ -124,6 +124,17 @@ const CAPA_PUNTOS = {
   }
 };
 
+// Capa casi invisible, siempre activa, para poder pasar el cursor sobre cada compra
+// (también en la vista de zonas rojas) y ver qué sucursal vendió.
+const CAPA_HOVER = {
+  id: 'puntos-hover', type: 'circle', source: 'compras',
+  paint: {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 14, 7, 17, 10],
+    'circle-color': '#000000',
+    'circle-opacity': 0.01
+  }
+};
+
 const CAPA_CALOR = {
   id: 'calor', type: 'heatmap', source: 'compras',
   paint: {
@@ -159,6 +170,8 @@ export default function MapaCalor() {
   // 'calor' = zonas de calor (con puntos chicos); 'puntos' = un punto rojo por ubicación.
   const [vista, setVista] = useState('calor');
   const [envio, setEnvio] = useState('todas');
+  const [sucursal, setSucursal] = useState('');
+  const [listaSucursales, setListaSucursales] = useState([]);
 
   const contenedor = useRef(null);
   const mapa = useRef(null);
@@ -217,18 +230,20 @@ export default function MapaCalor() {
     setCargando(true);
     setError('');
     const params = new URLSearchParams({ startDate: rango.desde, endDate: rango.hasta, envio });
+    if (sucursal) params.set('sucursal', sucursal);
     adminFetch(`/api/metrics/mapa?${params}`)
       .then(r => r.json())
       .then(d => {
         if (cancelado) return;
         if (d.error) throw new Error(d.error);
         setDatos(d);
+        if (Array.isArray(d.listaSucursales)) setListaSucursales(d.listaSucursales);
       })
       .catch(err => { if (!cancelado) setError(err.message || 'No se pudo cargar el mapa.'); })
       .finally(() => { if (!cancelado) setCargando(false); });
     return () => { cancelado = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [periodo, desde, hasta, envio]);
+  }, [periodo, desde, hasta, envio, sucursal]);
 
   // El mapa se crea una sola vez. Zoom con la ruedita del mouse y con los botones + y −.
   useEffect(() => {
@@ -246,6 +261,19 @@ export default function MapaCalor() {
       // El calor va debajo de los nombres de calles y barrios.
       m.addLayer(CAPA_CALOR, 'rotulos-calles');
       m.addLayer(CAPA_PUNTOS);
+      m.addLayer(CAPA_HOVER);
+      // Al pasar el cursor por una compra: cartelito con la sucursal que vendió.
+      const aviso = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+      m.on('mousemove', 'puntos-hover', (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        m.getCanvas().style.cursor = 'pointer';
+        aviso.setLngLat(f.geometry.coordinates.slice()).setText(`Vendió: ${f.properties.sucursal}`).addTo(m);
+      });
+      m.on('mouseleave', 'puntos-hover', () => {
+        m.getCanvas().style.cursor = '';
+        aviso.remove();
+      });
       mapa.current = m;
       setMapaListo(true);
     });
@@ -262,10 +290,13 @@ export default function MapaCalor() {
   useEffect(() => {
     const m = mapa.current;
     if (!m || !mapaListo || !datos) return;
+    const nombres = Object.fromEntries((datos.listaSucursales || []).map(s => [s.id, s.nombre]));
     m.getSource('compras').setData({
       type: 'FeatureCollection',
-      features: (datos.puntos || []).map(([lat, lng]) => ({
-        type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lng, lat] }
+      features: (datos.puntos || []).map(([lat, lng, sucId]) => ({
+        type: 'Feature',
+        properties: { sucursal: nombres[sucId] || (sucId ? 'Sucursal eliminada' : 'Sin sucursal asignada') },
+        geometry: { type: 'Point', coordinates: [lng, lat] }
       }))
     });
     marcadores.current.forEach(mk => mk.remove());
@@ -313,6 +344,13 @@ export default function MapaCalor() {
             <option value="todas">Todas</option>
             <option value="pago">Envío pago</option>
             <option value="gratis">Envío gratis</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="mapa-sucursal" className="block text-[11px] text-gray-500 dark:text-gray-400 mb-1">Sucursal</label>
+          <select id="mapa-sucursal" value={sucursal} onChange={(e) => setSucursal(e.target.value)} className={inputFecha}>
+            <option value="">Todas las sucursales</option>
+            {listaSucursales.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
           </select>
         </div>
         <div>

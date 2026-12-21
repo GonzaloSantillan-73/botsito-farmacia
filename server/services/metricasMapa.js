@@ -28,7 +28,7 @@ const redondear = (n) => Math.round(n * 1000) / 1000;
 
 const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
 
-export const obtenerMapaCompras = async ({ startDate, endDate, envio = "todas" } = {}) => {
+export const obtenerMapaCompras = async ({ startDate, endDate, envio = "todas", sucursal = "" } = {}) => {
   const [modoPrueba, ventasEditadas, pedidosTodos] = await Promise.all([
     getModoPrueba(),
     traerConsultasConVentaEditada(),
@@ -48,7 +48,7 @@ export const obtenerMapaCompras = async ({ startDate, endDate, envio = "todas" }
       .eq('media_type', 'location').eq('sender_type', 'client').in('conversation_id', grupo)
       .order('created_at', { ascending: false }).order('id')) : { data: [], error: null },
     convIds.length ? traerPorGruposDeIds(convIds, grupo => supabase
-      .from('conversations').select('id, client_lat, client_lng').in('id', grupo).order('id')) : { data: [], error: null },
+      .from('conversations').select('id, client_lat, client_lng, sucursal_id').in('id', grupo).order('id')) : { data: [], error: null },
     telefonos.length ? traerPorGruposDeIds(telefonos, grupo => supabase
       .from('clientes').select('client_phone, ubicacion_lat, ubicacion_lng').in('client_phone', grupo).order('client_phone')) : { data: [], error: null }
   ]);
@@ -74,10 +74,15 @@ export const obtenerMapaCompras = async ({ startDate, endDate, envio = "todas" }
     if (coordenadaValida(num(f.ubicacion_lat), num(f.ubicacion_lng))) porFicha.set(f.client_phone, [Number(f.ubicacion_lat), Number(f.ubicacion_lng)]);
   }
 
+  // Sucursal que vendió: la del pedido; si no la tiene, la de la consulta.
+  const sucursalDeConv = new Map(conversaciones.data.map(c => [c.id, c.sucursal_id]));
+  const sucursalDe = (p) => p.sucursal_id || sucursalDeConv.get(p.conversation_id) || null;
+  const pedidosFiltrados = sucursal ? pedidos.filter(p => sucursalDe(p) === sucursal) : pedidos;
+
   const puntos = [];
-  for (const p of pedidos) {
+  for (const p of pedidosFiltrados) {
     const punto = porMensaje.get(p.conversation_id) || porConversacion.get(p.conversation_id) || porFicha.get(p.client_phone);
-    if (punto) puntos.push([redondear(punto[0]), redondear(punto[1])]);
+    if (punto) puntos.push([redondear(punto[0]), redondear(punto[1]), sucursalDe(p)]);
   }
 
   // Farmacias que tienen usuario cargado (Usuarios de sucursales) y coordenadas,
@@ -85,7 +90,10 @@ export const obtenerMapaCompras = async ({ startDate, endDate, envio = "todas" }
   const { data: usuarios, error: usuariosError } = await supabase.from('staff_users').select('sucursal_id');
   if (usuariosError) throw usuariosError;
   const conUsuario = new Set((usuarios || []).map(u => u.sucursal_id));
-  const sucursales = (await getSucursalesActivas().catch(() => []))
+  const activas = await getSucursalesActivas().catch(() => []);
+  const listaSucursales = activas.map(sc => ({ id: sc.id, nombre: sc.nombre }))
+    .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  const sucursales = activas
     .filter(sc => conUsuario.has(sc.id))
     .map(sc => ({ id: sc.id, nombre: sc.nombre, lat: num(sc.latitud), lng: num(sc.longitud) }))
     .filter(sc => coordenadaValida(sc.lat, sc.lng));
@@ -93,9 +101,10 @@ export const obtenerMapaCompras = async ({ startDate, endDate, envio = "todas" }
   return {
     centro: CENTRO_MAPA,
     sucursales,
-    totalCompras: pedidos.length,
+    listaSucursales,
+    totalCompras: pedidosFiltrados.length,
     conUbicacion: puntos.length,
-    sinUbicacion: pedidos.length - puntos.length,
+    sinUbicacion: pedidosFiltrados.length - puntos.length,
     puntos
   };
 };

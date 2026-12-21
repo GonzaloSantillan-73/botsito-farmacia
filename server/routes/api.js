@@ -147,8 +147,8 @@ router.get('/metrics/panel', async (req, res) => {
 // Mapa de calor de compras (ver server/services/metricasMapa.js). Sólo administración.
 router.get('/metrics/mapa', async (req, res) => {
   try {
-    const { startDate, endDate, envio } = req.query;
-    res.status(200).json(await obtenerMapaCompras({ startDate, endDate, envio }));
+    const { startDate, endDate, envio, sucursal } = req.query;
+    res.status(200).json(await obtenerMapaCompras({ startDate, endDate, envio, sucursal }));
   } catch (error) {
     console.error('❌ [DEBUG-ROUTES-API] Error en GET /metrics/mapa:', { error, message: error.message, stack: error.stack });
     res.status(500).json({ error: 'No se pudo armar el mapa.' });
