@@ -7,22 +7,19 @@ import { formatMoney } from './SortableDetailTable';
 import ChatTraceModal from './ChatTraceModal';
 
 // "Ventas para revisar" (final de Métricas): consultas marcadas como
-// "Venta concretada" a las que les falta algo. Se arma con los datos reales
-// de /metrics/detalle, así que una consulta sale sola de la lista cuando se
-// marca el comprobante en el chat o se cargan los montos con "Editar" en el
-// bloque Venta (ver DatosConsulta.jsx).
+// "Venta concretada" a las que les falta el subtotal o el total. Se arma con
+// los datos reales de /metrics/detalle, así que una consulta sale sola de la
+// lista cuando se cargan los montos con "Editar" en el bloque Venta (ver
+// DatosConsulta.jsx). Que falte marcar el comprobante no se considera error.
 
 const fechaLocal = (d) => d.toLocaleDateString('en-CA');
 const haceDias = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return fechaLocal(d); };
 
-const sinComprobante = (r) => !r.comprobanteUrl;
 const sinMontos = (r) => r.subtotal == null || r.montoTotal == null;
 
 const FILTROS = [
-  { id: 'todas', label: 'Todas', cumple: (r) => sinComprobante(r) || sinMontos(r) },
-  { id: 'comprobante', label: 'Sin comprobante', cumple: sinComprobante },
   { id: 'montos', label: 'Sin subtotal o total', cumple: sinMontos },
-  { id: 'resueltas', label: 'Resueltas', cumple: (r) => !sinComprobante(r) && !sinMontos(r) }
+  { id: 'resueltas', label: 'Resueltas', cumple: (r) => !sinMontos(r) }
 ];
 
 const claseFecha = 'px-2 py-1.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500';
@@ -35,7 +32,7 @@ export default function VentasParaRevisar() {
   const [filas, setFilas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [filtro, setFiltro] = useState('todas');
+  const [filtro, setFiltro] = useState('montos');
   const [abierta, setAbierta] = useState(null);
 
   useEffect(() => {
@@ -67,7 +64,7 @@ export default function VentasParaRevisar() {
   return (
     <div>
       <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-        Consultas marcadas como "Venta concretada" a las que les falta el comprobante marcado o el subtotal/total. Tocá una para abrir el chat: marcá el comprobante en la imagen o cargá los montos con "Editar" en el bloque Venta. Cuando ya no le falta nada, sale de la lista.
+        Consultas marcadas como "Venta concretada" a las que les falta el subtotal o el total. Tocá una para abrir el chat y cargá los montos con "Editar" en el bloque Venta. Cuando ya no le falta nada, pasa a Resueltas.
       </p>
 
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
@@ -146,9 +143,8 @@ export default function VentasParaRevisar() {
                   <td className="px-3 py-2 text-right whitespace-nowrap">{formatMoney(r.montoTotal)}</td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
-                      {sinComprobante(r) && <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400">Comprobante</span>}
                       {sinMontos(r) && <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-400">{r.montoTotal == null ? 'Subtotal y total' : 'Subtotal'}</span>}
-                      {!sinComprobante(r) && !sinMontos(r) && <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400">Resuelta</span>}
+                      {!sinMontos(r) && <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400">Resuelta</span>}
                     </div>
                   </td>
                 </tr>
@@ -161,8 +157,8 @@ export default function VentasParaRevisar() {
       {abierta && (
         <ChatTraceModal
           conversation={abierta}
-          // Al cerrar se vuelve a cargar: en el chat se puede haber marcado el
-          // comprobante o corregido la venta.
+          // Al cerrar se vuelve a cargar: en el chat se puede haber
+          // corregido la venta.
           onClose={() => { setAbierta(null); setRefreshKey(k => k + 1); }}
           onConsultaActualizada={(nueva) => { setFilas(prev => prev.map(f => (f.id === nueva.id ? { ...f, ...nueva } : f))); }}
         />

@@ -7,7 +7,7 @@ import MensajesProblema from './MensajesProblema';
 // caso por caso, a diferencia de "Métricas y Estadísticas", que son números
 // agregados.
 // 1. Detalle de consultas (tabla con su propio filtro de fechas).
-// 2. Ventas para revisar: ventas concretadas sin comprobante marcado o sin
+// 2. Ventas para revisar: ventas concretadas sin
 //    subtotal/total (ver VentasParaRevisar.jsx).
 // 3. Mensajes con problemas: PDFs bloqueados por seguridad y mensajes que el
 //    CRM no puede leer (ver MensajesProblema.jsx).

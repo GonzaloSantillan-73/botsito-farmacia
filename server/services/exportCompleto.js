@@ -295,8 +295,7 @@ export const generarExportMetricas = async ({ startDate, endDate }) => {
     lista.sort((a, b) => a.created_at.localeCompare(b.created_at)).forEach((c, i) => { numeroConsulta[c.id] = i + 1; });
   });
 
-  const paraRevisar = (r) => r.saleStatus === 'concretada' && (!r.comprobanteUrl || r.subtotal == null || r.montoTotal == null);
-  const faltantes = (r) => [!r.comprobanteUrl && 'comprobante', (r.subtotal == null || r.montoTotal == null) && 'subtotal/total'].filter(Boolean).join(' y ');
+  const paraRevisar = (r) => r.saleStatus === 'concretada' && (r.subtotal == null || r.montoTotal == null);
   const c = (r) => convs[r.id] || {};
   const f = (r) => fichas[r.telefono] || {};
 
@@ -331,7 +330,7 @@ export const generarExportMetricas = async ({ startDate, endDate }) => {
     { label: 'Monto total', align: 'center', numFmt: PESOS, value: r => dosDec(r.montoTotal) },
     { label: 'Medio de pago', align: 'center', value: r => r.medioPago },
     { label: 'Venta corregida por el admin', align: 'center', value: r => (r.ventaEditadaAt ? `Sí (${fechaHoraAR(r.ventaEditadaAt)})` : 'No') },
-    { label: 'Para revisar', align: 'center', value: r => (paraRevisar(r) ? `Sí: falta ${faltantes(r)}` : 'No') },
+    { label: 'Para revisar', align: 'center', value: r => (paraRevisar(r) ? 'Sí: falta subtotal/total' : 'No') },
     { label: 'Calificación atención', align: 'center', value: r => r.rating ?? '' },
     { label: 'Calificación producto', align: 'center', value: r => r.productRating ?? '' },
     { label: 'Comprobante', link: true, value: r => r.comprobanteUrl || '' },
@@ -372,7 +371,7 @@ export const generarExportMetricas = async ({ startDate, endDate }) => {
     fila('Ventas', 'Envío sin dato', panel.ventas.envios.sinDato),
     fila('Ventas', 'Total cobrado en envíos', pesos(panel.ventas.envios.montoEnvios)),
     fila('Ventas', '% de envíos gratis', porc(panel.ventas.envios.pctGratis)),
-    fila('Ventas', 'Ventas para revisar (sin comprobante o sin montos)', filas.filter(paraRevisar).length),
+    fila('Ventas', 'Ventas para revisar (sin subtotal o total)', filas.filter(paraRevisar).length),
     fila('Clientes', 'Clientes atendidos', panel.clientes.atendidos),
     fila('Clientes', 'Clientes nuevos', panel.clientes.nuevos),
     fila('Clientes', 'Clientes que vuelven', panel.clientes.queVuelven),

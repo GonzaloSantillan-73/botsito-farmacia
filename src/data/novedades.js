@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-22-ventas-para-revisar-sin-comprobante',
+    fecha: '2026-12-22',
+    tipo: 'mejora',
+    para: 'admin',
+    titulo: 'Ventas para revisar: ya no se pide el comprobante',
+    detalle: [
+      'Una venta concretada sin el comprobante marcado *ya no aparece como error*. La lista (y la hoja del Excel) solo muestra las que no tienen *subtotal o total*.'
+    ]
+  },
+  {
     id: '2026-12-19-pestana-auditoria',
     fecha: '2026-12-19',
     tipo: 'nuevo',
