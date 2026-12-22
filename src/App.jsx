@@ -18,7 +18,7 @@ import { getAdminToken, clearAdminSession, isAdminRole, getStaffSucursalId, getS
 import { recortarNombre } from './lib/recortarNombre';
 import { useBandejaSalida, MAX_CAPTION_WHATSAPP } from './lib/useBandejaSalida';
 import { MODO_PRUEBA_EVENT } from './components/ModoPruebaPanel';
-import { ALERTAS_DEFAULT, ALERTAS_EVENT, cargarAlertas, esperaVencida } from './lib/alertas';
+import { ALERTAS_DEFAULT, ALERTAS_EVENT, cargarAlertas, esperaVencida, respuestaVencida, cargarSinRespuesta } from './lib/alertas';
 
 function App() {
   const [adminToken, setAdminToken] = useState(() => getAdminToken());
@@ -304,6 +304,56 @@ function App() {
     const intervalo = setInterval(revisar, 5000);
     return () => clearInterval(intervalo);
   }, [adminToken, alertas.intervaloMin]);
+
+  // Consultas tomadas sin respuesta de la sucursal (ver cargarSinRespuesta).
+  // Se recalcula apenas cambia alguna de ellas (mensaje nuevo, toma, derivación)
+  // y además cada 15 segundos.
+  const [sinRespuesta, setSinRespuesta] = useState({});
+  const tomadas = conversations.filter(c => c.status === 'esperando' && c.sucursal_id != null);
+  const claveTomadas = tomadas.map(c => `${c.id}|${c.sucursal_id}|${c.last_message}|${c.updated_at}`).join();
+  useEffect(() => {
+    if (!adminToken || !supabaseListo || !alertas.respuestaMin) {
+      setSinRespuesta({});
+      return;
+    }
+    let cancelado = false;
+    const revisar = () => cargarSinRespuesta(tomadas.map(c => c.id))
+      .then(pendientes => { if (!cancelado) setSinRespuesta(pendientes); })
+      .catch(err => console.error('❌ [DEBUG-COMPONENT-App] Error revisando consultas sin respuesta:', err));
+    revisar();
+    const intervalo = setInterval(revisar, 15000);
+    return () => {
+      cancelado = true;
+      clearInterval(intervalo);
+    };
+  }, [adminToken, supabaseListo, alertas.respuestaMin, claveTomadas]);
+
+  // Suena al vencer cada consulta y se repite mientras siga sin respuesta. Un
+  // solo sonido por vuelta, aunque haya varias.
+  const avisosRespuestaRef = useRef(new Map());
+  useEffect(() => {
+    if (!adminToken || !alertas.respuestaMin) return;
+    const revisar = () => {
+      const ahora = Date.now();
+      const avisos = avisosRespuestaRef.current;
+      const vencidas = Object.keys(sinRespuesta)
+        .filter(id => respuestaVencida(sinRespuesta[id], alertas.respuestaMin, ahora));
+      for (const id of avisos.keys()) {
+        if (!vencidas.includes(id)) avisos.delete(id);
+      }
+      if (!vencidas.some(id => ahora - (avisos.get(id) || 0) >= alertas.respuestaMin * 60000)) return;
+      vencidas.forEach(id => avisos.set(id, ahora));
+      notifyNewEvent({
+        title: 'Clientes sin respuesta',
+        body: vencidas.length === 1
+          ? 'Hay 1 consulta tomada sin responder.'
+          : `Hay ${vencidas.length} consultas tomadas sin responder.`
+      });
+    };
+    revisar();
+    const intervalo = setInterval(revisar, 5000);
+    return () => clearInterval(intervalo);
+  }, [adminToken, alertas.respuestaMin, sinRespuesta]);
 
   // 1. Fetch Initial Data. Depende de adminToken para volver a traer (ya con
   // el filtro de sucursal correcto) apenas el login termina: en el primer
@@ -1020,6 +1070,8 @@ function App() {
       <Sidebar
         borradores={borradores}
         intervaloAlertaMin={alertas.intervaloMin}
+        respuestaAlertaMin={alertas.respuestaMin}
+        sinRespuesta={sinRespuesta}
         conversations={conversations}
         loading={loading}
         activeConversation={activeConversation}

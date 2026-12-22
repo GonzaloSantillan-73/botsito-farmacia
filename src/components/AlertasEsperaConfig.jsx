@@ -3,18 +3,19 @@ import { adminFetch } from '../lib/adminAuth';
 import { ALERTAS_EVENT, cargarAlertas, convertirAWav } from '../lib/alertas';
 import { playAlertSound } from '../lib/notifications';
 
-// Sólo administración: cada cuánto se repite el aviso de las consultas en
-// espera y qué sonido usa el CRM. Vale para todas las sucursales.
+// Sólo administración: cada cuánto se avisa por las consultas en espera o sin
+// respuesta y qué sonido usa el CRM. Vale para todas las sucursales.
 export default function AlertasEsperaConfig() {
   const [config, setConfig] = useState(null);
   const [minutos, setMinutos] = useState('');
+  const [minutosRespuesta, setMinutosRespuesta] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState({ texto: '', error: false });
   const archivoRef = useRef(null);
 
   useEffect(() => {
     cargarAlertas()
-      .then((data) => { setConfig(data); setMinutos(String(data.intervaloMin)); })
+      .then((data) => { setConfig(data); setMinutos(String(data.intervaloMin)); setMinutosRespuesta(String(data.respuestaMin)); })
       .catch((err) => setMensaje({ texto: err.message, error: true }));
   }, []);
 
@@ -37,8 +38,8 @@ export default function AlertasEsperaConfig() {
     }
   };
 
-  const guardarMinutos = () => guardar(
-    () => adminFetch('/api/alertas', { method: 'PUT', body: JSON.stringify({ intervaloMin: minutos === '' ? null : Number(minutos) }) }),
+  const guardarTiempo = (campo, valor) => guardar(
+    () => adminFetch('/api/alertas', { method: 'PUT', body: JSON.stringify({ [campo]: Number(valor) }) }),
     'Tiempo guardado.'
   );
 
@@ -65,25 +66,34 @@ export default function AlertasEsperaConfig() {
 
   return (
     <div className="space-y-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-      <div>
-        <div className="text-sm font-medium text-gray-800 dark:text-gray-100">Consultas en espera</div>
-        <div className="text-xs text-gray-500 dark:text-gray-400">
-          Si nadie toma una consulta en este tiempo, su tarjeta se pone rojiza y el sonido se repite con la misma frecuencia. Con 0 se desactiva. Vale para todas las sucursales.
+      {[
+        {
+          campo: 'intervaloMin', titulo: 'Consultas en espera', valor: minutos, cambiar: setMinutos,
+          ayuda: 'Si nadie toma una consulta en este tiempo, su tarjeta se pone rojiza y el sonido se repite con la misma frecuencia.'
+        },
+        {
+          campo: 'respuestaMin', titulo: 'Consultas tomadas sin respuesta', valor: minutosRespuesta, cambiar: setMinutosRespuesta,
+          ayuda: 'Si la sucursal tomó la consulta y no responde al cliente en este tiempo, la tarjeta se pone de un rojo muy claro y suena el aviso, que se repite con la misma frecuencia.'
+        }
+      ].map(({ campo, titulo, valor, cambiar, ayuda }) => (
+        <div key={campo}>
+          <div className="text-sm font-medium text-gray-800 dark:text-gray-100">{titulo}</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">{ayuda} Con 0 se desactiva. Vale para todas las sucursales.</div>
+          <div className="flex items-center gap-2 mt-2">
+            <input
+              type="number"
+              min="0"
+              max="120"
+              value={valor}
+              onChange={(e) => cambiar(e.target.value)}
+              disabled={!config || guardando}
+              className="w-20 px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100"
+            />
+            <span className="text-xs text-gray-500 dark:text-gray-400">minutos</span>
+            <button onClick={() => guardarTiempo(campo, valor)} disabled={!config || guardando || valor === ''} className={botonClass}>Guardar</button>
+          </div>
         </div>
-        <div className="flex items-center gap-2 mt-2">
-          <input
-            type="number"
-            min="0"
-            max="120"
-            value={minutos}
-            onChange={(e) => setMinutos(e.target.value)}
-            disabled={!config || guardando}
-            className="w-20 px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100"
-          />
-          <span className="text-xs text-gray-500 dark:text-gray-400">minutos</span>
-          <button onClick={guardarMinutos} disabled={!config || guardando || minutos === ''} className={botonClass}>Guardar</button>
-        </div>
-      </div>
+      ))}
 
       <div>
         <div className="text-sm font-medium text-gray-800 dark:text-gray-100">Sonido de alerta</div>

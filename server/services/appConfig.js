@@ -281,12 +281,14 @@ export const setSaludo = async (cfg) => {
 // ---- Alertas de espera -------------------------------------------------------
 // Cada cuántos minutos se repite el sonido mientras haya una consulta "En
 // espera" sin tomar; a partir de ese tiempo su tarjeta además se pone rojiza
-// (ver src/lib/alertas.js). 0 desactiva las dos cosas. El sonido propio se
+// (ver src/lib/alertas.js). 0 desactiva las dos cosas. respuestaMin es lo mismo
+// para las consultas ya tomadas en las que la sucursal no contesta. El sonido propio se
 // guarda aparte, ya convertido a WAV por el panel, para no traerlo entero
 // cada vez que se consulta la configuración.
 const ALERTAS_KEY = 'alertas_espera';
 const SONIDO_KEY = 'alertas_sonido';
 const DEFAULT_INTERVALO_MIN = 5;
+const DEFAULT_RESPUESTA_MIN = 5;
 export const MAX_INTERVALO_MIN = 120;
 export const MAX_SONIDO_BYTES = 1024 * 1024;
 
@@ -304,19 +306,26 @@ export const getAlertas = async () => {
   ]);
   if (config.error) throw config.error;
   if (sonido.error) throw sonido.error;
-  const min = config.data?.value?.intervaloMin;
+  const { intervaloMin, respuestaMin } = config.data?.value || {};
   return {
-    intervaloMin: Number.isInteger(min) ? min : DEFAULT_INTERVALO_MIN,
+    intervaloMin: Number.isInteger(intervaloMin) ? intervaloMin : DEFAULT_INTERVALO_MIN,
+    respuestaMin: Number.isInteger(respuestaMin) ? respuestaMin : DEFAULT_RESPUESTA_MIN,
     sonidoNombre: sonido.data?.nombre || null,
     sonidoVersion: sonido.data?.version || null
   };
 };
 
-export const setIntervaloAlertas = async (intervaloMin) => {
-  if (!Number.isInteger(intervaloMin) || intervaloMin < 0 || intervaloMin > MAX_INTERVALO_MIN) {
-    throw new Error(`El intervalo tiene que ser un número entero de 0 a ${MAX_INTERVALO_MIN} minutos.`);
+// Cambia sólo los tiempos que vengan; el otro queda como estaba.
+export const setTiemposAlertas = async ({ intervaloMin, respuestaMin }) => {
+  const actual = await getAlertas();
+  const tiempos = {
+    intervaloMin: intervaloMin === undefined ? actual.intervaloMin : intervaloMin,
+    respuestaMin: respuestaMin === undefined ? actual.respuestaMin : respuestaMin
+  };
+  if (Object.values(tiempos).some(min => !Number.isInteger(min) || min < 0 || min > MAX_INTERVALO_MIN)) {
+    throw new Error(`El tiempo tiene que ser un número entero de 0 a ${MAX_INTERVALO_MIN} minutos.`);
   }
-  await guardarAjuste(ALERTAS_KEY, { intervaloMin });
+  await guardarAjuste(ALERTAS_KEY, tiempos);
 };
 
 export const getSonidoAlerta = async () => {

@@ -7,7 +7,7 @@ import { formatPhone } from '../lib/formatPhone';
 import { recortarNombre } from '../lib/recortarNombre';
 import { isAdminRole, getStaffSucursalId, adminFetch } from '../lib/adminAuth';
 import { tomarConsulta } from '../lib/tomarConsulta';
-import { esperaVencida } from '../lib/alertas';
+import { esperaVencida, respuestaVencida } from '../lib/alertas';
 import { confirmDialog, alertDialog } from '../lib/dialogService';
 import { renderWhatsAppText } from '../lib/whatsappFormat';
 
@@ -217,6 +217,8 @@ const TABS = (isAdmin) => [
 export default function Sidebar({
   borradores = {},
   intervaloAlertaMin = 0,
+  respuestaAlertaMin = 0,
+  sinRespuesta = {},
   conversations,
   loading,
   activeConversation,
@@ -442,9 +444,12 @@ export default function Sidebar({
             const showEsperando = esperando && !isDerivadoTab;
             const noLeidos = conv.unreadCount || 0;
             const vencida = !isDerivadoTab && esperaVencida(conv, intervaloAlertaMin, ahora);
+            const demorada = !isDerivadoTab && respuestaVencida(sinRespuesta[conv.id], respuestaAlertaMin, ahora);
             const activa = activeConversation?.id === conv.id;
             const fondo = vencida
               ? 'bg-red-100/70 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-950'
+              : demorada
+              ? 'bg-red-50 hover:bg-red-100/60 dark:bg-red-950/25 dark:hover:bg-red-950/40'
               : `hover:bg-gray-50 dark:hover:bg-gray-800 ${activa ? 'bg-teal-50/50 dark:bg-teal-950/50' : ''}`;
             return (
             <div

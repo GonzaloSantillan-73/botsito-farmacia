@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-22-aviso-sin-respuesta',
+    fecha: '2026-12-22',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Aviso cuando una consulta tomada queda sin respuesta',
+    detalle: [
+      'Si una sucursal tomó una consulta y pasan *5 minutos* sin responderle al cliente, la tarjeta se pone de un *rojo muy claro* y *suena el aviso*, que se repite hasta que respondan.',
+      'La administración puede cambiar ese tiempo en *Configuración > Ajustes de Chat > Notificaciones*.'
+    ]
+  },
+  {
     id: '2026-12-22-sonido-doble',
     fecha: '2026-12-22',
     tipo: 'correccion',

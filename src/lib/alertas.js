@@ -1,10 +1,11 @@
 import { adminFetch } from './adminAuth';
+import { supabase } from './supabase';
 import { setSonidoPropio } from './notifications';
 
 // Configuración de las alertas de espera (la define el administrador en
 // Configuración > Ajustes de Chat > Notificaciones).
 export const ALERTAS_EVENT = 'botsito:alertas';
-export const ALERTAS_DEFAULT = { intervaloMin: 5, sonidoNombre: null, sonidoVersion: null };
+export const ALERTAS_DEFAULT = { intervaloMin: 5, respuestaMin: 5, sonidoNombre: null, sonidoVersion: null };
 
 // Una consulta "En espera" (sin tomar) que ya superó el intervalo configurado.
 export const esperaVencida = (conv, intervaloMin, ahora = Date.now()) =>
@@ -12,6 +13,61 @@ export const esperaVencida = (conv, intervaloMin, ahora = Date.now()) =>
   conv.status === 'esperando' &&
   conv.sucursal_id == null &&
   ahora - new Date(conv.waiting_since || conv.created_at).getTime() >= intervaloMin * 60000;
+
+// Una consulta tomada en la que la sucursal ya lleva demasiado sin contestar.
+// "desde" sale de cargarSinRespuesta.
+export const respuestaVencida = (desde, respuestaMin, ahora = Date.now()) =>
+  respuestaMin > 0 && !!desde && ahora - new Date(desde).getTime() >= respuestaMin * 60000;
+
+// Consultas tomadas en las que el cliente espera a la sucursal: id -> desde
+// cuándo. Cuenta desde que la sucursal la tomó o, si ya había contestado, desde
+// el primer mensaje del cliente que quedó sin respuesta (que el cliente insista
+// no reinicia el reloj).
+export const cargarSinRespuesta = async (ids) => {
+  if (ids.length === 0) return {};
+
+  const traerTodo = async (armar) => {
+    const filas = [];
+    for (let desde = 0; ; desde += 1000) {
+      const { data, error } = await armar().range(desde, desde + 999);
+      if (error) throw error;
+      filas.push(...data);
+      if (data.length < 1000) return filas;
+    }
+  };
+
+  const [asignaciones, mensajes] = await Promise.all([
+    traerTodo(() => supabase.from('conversation_sucursal_historial')
+      .select('conversation_id, created_at')
+      .in('conversation_id', ids)
+      .order('created_at', { ascending: false })),
+    traerTodo(() => supabase.from('messages')
+      .select('conversation_id, sender_type, created_at')
+      .in('conversation_id', ids)
+      .in('sender_type', ['client', 'agent'])
+      .not('is_auto_reminder', 'is', true)
+      .order('created_at', { ascending: false }))
+  ]);
+
+  const pendientes = {};
+  for (const id of ids) {
+    const tomada = asignaciones.find(a => a.conversation_id === id)?.created_at;
+    if (!tomada) continue;
+    // Los mensajes vienen del más nuevo al más viejo: se recorre hasta la
+    // última respuesta de quien la tiene ahora.
+    let respondio = false;
+    let primerPendiente = null;
+    for (const m of mensajes) {
+      if (m.conversation_id !== id) continue;
+      if (new Date(m.created_at) <= new Date(tomada)) break;
+      if (m.sender_type === 'agent') { respondio = true; break; }
+      primerPendiente = m.created_at;
+    }
+    const desde = respondio ? primerPendiente : tomada;
+    if (desde) pendientes[id] = desde;
+  }
+  return pendientes;
+};
 
 let versionCargada = null;
 

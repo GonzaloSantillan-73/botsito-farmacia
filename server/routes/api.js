@@ -1,7 +1,7 @@
 import express from 'express';
 import { supabase } from '../supabase.js';
 import { sendWhatsAppMessage } from '../services/whatsapp.js';
-import { getSessionTimeoutMs, setSessionTimeoutMs, MIN_SESSION_TIMEOUT_MS, MAX_SESSION_TIMEOUT_MS, getSessionPrewarningMs, setSessionPrewarningMs, getEsperaRespuestaMs, setEsperaRespuestaMs, MIN_ESPERA_RESPUESTA_MS, MAX_ESPERA_RESPUESTA_MS, getModoPrueba, setModoPrueba, getSaludo, setSaludo, getAlertas, setIntervaloAlertas, getSonidoAlerta, setSonidoAlerta, borrarSonidoAlerta, MAX_SONIDO_BYTES } from '../services/appConfig.js';
+import { getSessionTimeoutMs, setSessionTimeoutMs, MIN_SESSION_TIMEOUT_MS, MAX_SESSION_TIMEOUT_MS, getSessionPrewarningMs, setSessionPrewarningMs, getEsperaRespuestaMs, setEsperaRespuestaMs, MIN_ESPERA_RESPUESTA_MS, MAX_ESPERA_RESPUESTA_MS, getModoPrueba, setModoPrueba, getSaludo, setSaludo, getAlertas, setTiemposAlertas, getSonidoAlerta, setSonidoAlerta, borrarSonidoAlerta, MAX_SONIDO_BYTES } from '../services/appConfig.js';
 import { finalizarConversacion } from '../services/ratingSurvey.js';
 import { devolverConversacionAEspera } from '../services/devolucionCola.js';
 import { tomarConsulta } from '../services/tomaConsulta.js';
@@ -701,7 +701,7 @@ const responderAlertas = async (res, accion) => {
 router.get('/alertas', requireAuth, (_req, res) => responderAlertas(res));
 
 router.put('/alertas', requireAuth, requireAdminRole, (req, res) =>
-  responderAlertas(res, () => setIntervaloAlertas(Number(req.body?.intervaloMin))));
+  responderAlertas(res, () => setTiemposAlertas(req.body || {})));
 
 router.get('/alertas/sonido', requireAuth, async (_req, res) => {
   try {
