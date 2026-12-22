@@ -45,10 +45,8 @@ export default function LoginModal({ onLoginSuccess }) {
     <div className="fixed inset-0 bg-gray-50 dark:bg-gray-950 z-50 flex items-center justify-center p-4">
       <div className="w-full max-w-sm bg-white dark:bg-gray-900 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-800 p-8">
         <div className="flex flex-col items-center mb-6">
-          <div className="w-14 h-14 rounded-full bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center mb-3">
-            <Lock size={26} />
-          </div>
-          <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">CRM Botsito Farmacia</h1>
+          <img src="/icons/icon-192.png" alt="Red Mi Farma" className="w-20 h-20 rounded-full mb-3" />
+          <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">CRM Red Mi Farma</h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Iniciá sesión para continuar</p>
         </div>
 
