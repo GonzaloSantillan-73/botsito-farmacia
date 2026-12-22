@@ -277,3 +277,66 @@ export const setSaludo = async (cfg) => {
   }
   return saludo;
 };
+
+// ---- Alertas de espera -------------------------------------------------------
+// Cada cuántos minutos se repite el sonido mientras haya una consulta "En
+// espera" sin tomar; a partir de ese tiempo su tarjeta además se pone rojiza
+// (ver src/lib/alertas.js). 0 desactiva las dos cosas. El sonido propio se
+// guarda aparte, ya convertido a WAV por el panel, para no traerlo entero
+// cada vez que se consulta la configuración.
+const ALERTAS_KEY = 'alertas_espera';
+const SONIDO_KEY = 'alertas_sonido';
+const DEFAULT_INTERVALO_MIN = 5;
+export const MAX_INTERVALO_MIN = 120;
+export const MAX_SONIDO_BYTES = 1024 * 1024;
+
+const guardarAjuste = async (key, value) => {
+  const { error } = await supabase
+    .from('app_settings')
+    .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+  if (error) throw error;
+};
+
+export const getAlertas = async () => {
+  const [config, sonido] = await Promise.all([
+    supabase.from('app_settings').select('value').eq('key', ALERTAS_KEY).maybeSingle(),
+    supabase.from('app_settings').select('nombre:value->>nombre, version:value->>version').eq('key', SONIDO_KEY).maybeSingle()
+  ]);
+  if (config.error) throw config.error;
+  if (sonido.error) throw sonido.error;
+  const min = config.data?.value?.intervaloMin;
+  return {
+    intervaloMin: Number.isInteger(min) ? min : DEFAULT_INTERVALO_MIN,
+    sonidoNombre: sonido.data?.nombre || null,
+    sonidoVersion: sonido.data?.version || null
+  };
+};
+
+export const setIntervaloAlertas = async (intervaloMin) => {
+  if (!Number.isInteger(intervaloMin) || intervaloMin < 0 || intervaloMin > MAX_INTERVALO_MIN) {
+    throw new Error(`El intervalo tiene que ser un número entero de 0 a ${MAX_INTERVALO_MIN} minutos.`);
+  }
+  await guardarAjuste(ALERTAS_KEY, { intervaloMin });
+};
+
+export const getSonidoAlerta = async () => {
+  const { data, error } = await supabase.from('app_settings').select('value').eq('key', SONIDO_KEY).maybeSingle();
+  if (error) throw error;
+  return data?.value?.data ? Buffer.from(data.value.data, 'base64') : null;
+};
+
+export const setSonidoAlerta = async (wav, nombre) => {
+  const esWav = Buffer.isBuffer(wav) && wav.length > 44
+    && wav.toString('ascii', 0, 4) === 'RIFF' && wav.toString('ascii', 8, 12) === 'WAVE';
+  if (!esWav || wav.length > MAX_SONIDO_BYTES) throw new Error('El sonido no es válido o es demasiado pesado.');
+  await guardarAjuste(SONIDO_KEY, {
+    nombre: String(nombre || 'Sonido propio').slice(0, 120),
+    version: String(Date.now()),
+    data: wav.toString('base64')
+  });
+};
+
+export const borrarSonidoAlerta = async () => {
+  const { error } = await supabase.from('app_settings').delete().eq('key', SONIDO_KEY);
+  if (error) throw error;
+};

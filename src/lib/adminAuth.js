@@ -106,8 +106,8 @@ export const adminFetch = (url, options = {}) => {
   const promise = fetch(fullUrl, {
     ...options,
     headers: {
-      ...(options.headers || {}),
       'Content-Type': 'application/json',
+      ...(options.headers || {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     }
   }).then((res) => {

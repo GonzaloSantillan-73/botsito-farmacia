@@ -59,35 +59,78 @@ export const showDesktopNotification = (title, body) => {
   }
 };
 
-// Genera un pequeño "ding" de dos tonos con Web Audio API, sin depender de
-// ningún archivo de audio externo.
-export const playAlertSound = () => {
+// Un solo AudioContext para toda la pestaña: el navegador lo deja mudo hasta
+// que el usuario hace clic o toca una tecla, así que se activa con el primero.
+let audioCtx = null;
+const getAudioCtx = () => {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!audioCtx && AudioCtx) audioCtx = new AudioCtx();
+  return audioCtx;
+};
+const activarAudio = () => {
+  const ctx = getAudioCtx();
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+};
+window.addEventListener('pointerdown', activarAudio, true);
+window.addEventListener('keydown', activarAudio, true);
+
+// Sonido propio cargado por el administrador (null = el de fábrica).
+let sonidoPropio = null;
+export const setSonidoPropio = async (arrayBuffer) => {
+  const ctx = getAudioCtx();
+  sonidoPropio = arrayBuffer && ctx ? await ctx.decodeAudioData(arrayBuffer) : null;
+};
+
+// Sonido de fábrica: ding de dos tonos, fuerte, repetido tres veces.
+const tocarDing = (ctx) => {
+  const playTone = (freq, start, duration) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t = ctx.currentTime + start;
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(1.0, t + 0.01);
+    gain.gain.setValueAtTime(1.0, t + duration * 0.75);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + duration + 0.02);
+  };
+  [0, 0.5, 1].forEach((t) => {
+    playTone(880, t, 0.15);
+    playTone(1108, t + 0.16, 0.2);
+  });
+  return 1.4;
+};
+
+// Para no encimar el sonido consigo mismo si entran varios avisos juntos.
+let sonandoHasta = 0;
+
+export const playAlertSound = async () => {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) {
-      return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    if (ctx.state !== 'running') {
+      // Sin un clic previo resume() no resuelve: se descarta este aviso en vez
+      // de dejarlo encolado para que suene después, a destiempo.
+      await Promise.race([ctx.resume(), new Promise((ok) => setTimeout(ok, 300))]);
+      if (ctx.state !== 'running') return;
     }
-    const ctx = new AudioCtx();
+    if (ctx.currentTime < sonandoHasta) return;
 
-    const playTone = (freq, start, duration) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime + start);
-      // 1.0 = volumen máximo (antes 0.2: en las sucursales no se escuchaba).
-      gain.gain.exponentialRampToValueAtTime(1.0, ctx.currentTime + start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + start);
-      osc.stop(ctx.currentTime + start + duration + 0.05);
-    };
-
-    playTone(880, 0, 0.15);
-    playTone(1108, 0.16, 0.18);
-
-    setTimeout(() => ctx.close().catch(() => {}), 600);
+    let duracion;
+    if (sonidoPropio) {
+      const source = ctx.createBufferSource();
+      source.buffer = sonidoPropio;
+      source.connect(ctx.destination);
+      source.start();
+      duracion = sonidoPropio.duration;
+    } else {
+      duracion = tocarDing(ctx);
+    }
+    sonandoHasta = ctx.currentTime + duracion;
   } catch (err) {
     console.error('❌ [DEBUG-LIB-NOTIFICATIONS] No se pudo reproducir el sonido de notificación:', err);
   }

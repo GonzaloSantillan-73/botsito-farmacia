@@ -11,6 +11,18 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-22-alertas-de-espera',
+    fecha: '2026-12-22',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Avisos más fuertes para las consultas en espera',
+    detalle: [
+      'El sonido de notificación ahora es *más fuerte y largo*.',
+      'Si una consulta sigue en *En espera* sin que nadie la tome, a los *5 minutos* su tarjeta se pone *rojiza* y el sonido *se repite cada 5 minutos*.',
+      'La administración puede cambiar ese tiempo y el sonido en *Configuración > Ajustes de Chat > Notificaciones*.'
+    ]
+  },
+  {
     id: '2026-12-22-ventas-para-revisar-sin-comprobante',
     fecha: '2026-12-22',
     tipo: 'mejora',

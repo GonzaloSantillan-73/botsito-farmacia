@@ -9,6 +9,7 @@ import {
   showDesktopNotification
 } from '../lib/notifications';
 import { isAdminRole } from '../lib/adminAuth';
+import AlertasEsperaConfig from './AlertasEsperaConfig';
 
 export default function NotificationsPanel() {
 
@@ -67,7 +68,7 @@ export default function NotificationsPanel() {
             <div className="text-sm font-medium text-gray-800 dark:text-gray-100">Alertas sonoras</div>
             <div className="text-xs text-gray-500 dark:text-gray-400">
               {puedeMutear
-                ? 'Reproduce un sonido corto al recibir un chat nuevo, un mensaje entrante o un pedido de atención. Este switch sólo afecta a tu cuenta de administrador: las sucursales siempre lo tienen activo, sin importar lo que elijas acá.'
+                ? 'Reproduce el sonido de alerta al recibir un chat nuevo, un mensaje entrante o un pedido de atención. Este switch sólo afecta a tu cuenta de administrador: las sucursales siempre lo tienen activo, sin importar lo que elijas acá.'
                 : 'Este sonido no se puede desactivar para cuentas de sucursal: sólo el administrador puede silenciar el suyo.'}
             </div>
           </div>
@@ -111,6 +112,8 @@ export default function NotificationsPanel() {
           <Toggle checked={prefs.desktop} onChange={toggleDesktop} disabled={!puedeMutear && prefs.desktop} />
         </div>
       </div>
+
+      {puedeMutear && <AlertasEsperaConfig />}
 
       {permissionError && <p className="text-sm text-rose-600 dark:text-rose-400">{permissionError}</p>}
     </div>

@@ -18,6 +18,7 @@ import { getAdminToken, clearAdminSession, isAdminRole, getStaffSucursalId, getS
 import { recortarNombre } from './lib/recortarNombre';
 import { useBandejaSalida, MAX_CAPTION_WHATSAPP } from './lib/useBandejaSalida';
 import { MODO_PRUEBA_EVENT } from './components/ModoPruebaPanel';
+import { ALERTAS_DEFAULT, ALERTAS_EVENT, cargarAlertas, esperaVencida } from './lib/alertas';
 
 function App() {
   const [adminToken, setAdminToken] = useState(() => getAdminToken());
@@ -261,6 +262,48 @@ function App() {
   useEffect(() => {
     conversationsRef.current = conversations;
   }, [conversations]);
+
+  // Alertas de espera: la configuración se vuelve a pedir cada minuto para
+  // que las PCs ya abiertas tomen los cambios del administrador.
+  const [alertas, setAlertas] = useState(ALERTAS_DEFAULT);
+  useEffect(() => {
+    if (!adminToken) return;
+    const cargar = () => cargarAlertas()
+      .then(setAlertas)
+      .catch(err => console.error('❌ [DEBUG-COMPONENT-App] Error obteniendo las alertas:', err));
+    cargar();
+    const intervalo = setInterval(cargar, 60000);
+    window.addEventListener(ALERTAS_EVENT, cargar);
+    return () => {
+      clearInterval(intervalo);
+      window.removeEventListener(ALERTAS_EVENT, cargar);
+    };
+  }, [adminToken]);
+
+  // Repite el aviso mientras quede alguna consulta en espera sin tomar. Es un
+  // solo sonido por vuelta, aunque haya varias.
+  const ultimoAvisoEsperaRef = useRef(0);
+  useEffect(() => {
+    if (!adminToken || !alertas.intervaloMin) return;
+    const revisar = () => {
+      const ahora = Date.now();
+      const vencidas = conversationsRef.current.filter(c => esperaVencida(c, alertas.intervaloMin, ahora));
+      if (vencidas.length === 0) {
+        ultimoAvisoEsperaRef.current = 0;
+        return;
+      }
+      if (ahora - ultimoAvisoEsperaRef.current < alertas.intervaloMin * 60000) return;
+      ultimoAvisoEsperaRef.current = ahora;
+      notifyNewEvent({
+        title: 'Clientes esperando',
+        body: vencidas.length === 1
+          ? 'Hay 1 consulta en espera sin atender.'
+          : `Hay ${vencidas.length} consultas en espera sin atender.`
+      });
+    };
+    const intervalo = setInterval(revisar, 5000);
+    return () => clearInterval(intervalo);
+  }, [adminToken, alertas.intervaloMin]);
 
   // 1. Fetch Initial Data. Depende de adminToken para volver a traer (ya con
   // el filtro de sucursal correcto) apenas el login termina: en el primer
@@ -970,6 +1013,7 @@ function App() {
 
       <Sidebar
         borradores={borradores}
+        intervaloAlertaMin={alertas.intervaloMin}
         conversations={conversations}
         loading={loading}
         activeConversation={activeConversation}

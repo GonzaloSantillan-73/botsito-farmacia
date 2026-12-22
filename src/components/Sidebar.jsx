@@ -7,6 +7,7 @@ import { formatPhone } from '../lib/formatPhone';
 import { recortarNombre } from '../lib/recortarNombre';
 import { isAdminRole, getStaffSucursalId, adminFetch } from '../lib/adminAuth';
 import { tomarConsulta } from '../lib/tomarConsulta';
+import { esperaVencida } from '../lib/alertas';
 import { confirmDialog, alertDialog } from '../lib/dialogService';
 import { renderWhatsAppText } from '../lib/whatsappFormat';
 
@@ -215,6 +216,7 @@ const TABS = (isAdmin) => [
 
 export default function Sidebar({
   borradores = {},
+  intervaloAlertaMin = 0,
   conversations,
   loading,
   activeConversation,
@@ -241,6 +243,12 @@ export default function Sidebar({
   const soyStaff = !isAdminRole();
   const miSucursalId = getStaffSucursalId();
   const [takingId, setTakingId] = useState(null);
+  // Reloj para que las tarjetas cambien de color solas al vencer la espera.
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    const intervalo = setInterval(() => setAhora(Date.now()), 5000);
+    return () => clearInterval(intervalo);
+  }, []);
 
   // Nombres de sucursal (id -> nombre) para las etiquetas de la pestaña
   // Global, sólo para el admin: las filas de conversations traen sucursal_id
@@ -433,11 +441,16 @@ export default function Sidebar({
             const isDerivadoTab = activeTab === 'derivados';
             const showEsperando = esperando && !isDerivadoTab;
             const noLeidos = conv.unreadCount || 0;
+            const vencida = !isDerivadoTab && esperaVencida(conv, intervaloAlertaMin, ahora);
+            const activa = activeConversation?.id === conv.id;
+            const fondo = vencida
+              ? 'bg-red-100/70 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-950'
+              : `hover:bg-gray-50 dark:hover:bg-gray-800 ${activa ? 'bg-teal-50/50 dark:bg-teal-950/50' : ''}`;
             return (
             <div
               key={conv.id}
               onClick={() => { setActiveConversation(conv); }}
-              className={`p-4 border-b border-gray-100 dark:border-gray-800 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors ${activeConversation?.id === conv.id ? 'bg-teal-50/50 dark:bg-teal-950/50 border-l-4 border-l-teal-500' : 'border-l-4 border-l-transparent'}`}
+              className={`p-4 border-b border-gray-100 dark:border-gray-800 cursor-pointer transition-colors border-l-4 ${activa ? 'border-l-teal-500' : 'border-l-transparent'} ${fondo}`}
             >
               <div className="flex justify-between items-start mb-1">
                 <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate pr-2">

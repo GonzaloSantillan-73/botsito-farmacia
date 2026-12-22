@@ -1,7 +1,7 @@
 import express from 'express';
 import { supabase } from '../supabase.js';
 import { sendWhatsAppMessage } from '../services/whatsapp.js';
-import { getSessionTimeoutMs, setSessionTimeoutMs, MIN_SESSION_TIMEOUT_MS, MAX_SESSION_TIMEOUT_MS, getSessionPrewarningMs, setSessionPrewarningMs, getEsperaRespuestaMs, setEsperaRespuestaMs, MIN_ESPERA_RESPUESTA_MS, MAX_ESPERA_RESPUESTA_MS, getModoPrueba, setModoPrueba, getSaludo, setSaludo } from '../services/appConfig.js';
+import { getSessionTimeoutMs, setSessionTimeoutMs, MIN_SESSION_TIMEOUT_MS, MAX_SESSION_TIMEOUT_MS, getSessionPrewarningMs, setSessionPrewarningMs, getEsperaRespuestaMs, setEsperaRespuestaMs, MIN_ESPERA_RESPUESTA_MS, MAX_ESPERA_RESPUESTA_MS, getModoPrueba, setModoPrueba, getSaludo, setSaludo, getAlertas, setIntervaloAlertas, getSonidoAlerta, setSonidoAlerta, borrarSonidoAlerta, MAX_SONIDO_BYTES } from '../services/appConfig.js';
 import { finalizarConversacion } from '../services/ratingSurvey.js';
 import { devolverConversacionAEspera } from '../services/devolucionCola.js';
 import { tomarConsulta } from '../services/tomaConsulta.js';
@@ -685,6 +685,40 @@ router.put('/saludo', requireAuth, requireAdminRole, async (req, res) => {
     res.status(400).json({ error: error.message });
   }
 });
+
+// Alertas de consultas en espera (ver getAlertas en appConfig.js). Las leen
+// todos los usuarios logueados; sólo el administrador las cambia.
+const responderAlertas = async (res, accion) => {
+  try {
+    await accion?.();
+    res.status(200).json(await getAlertas());
+  } catch (error) {
+    console.error('❌ [DEBUG-ROUTES-API] Error en /alertas:', error.message);
+    res.status(400).json({ error: error.message || 'No se pudo guardar la configuración de alertas.' });
+  }
+};
+
+router.get('/alertas', requireAuth, (_req, res) => responderAlertas(res));
+
+router.put('/alertas', requireAuth, requireAdminRole, (req, res) =>
+  responderAlertas(res, () => setIntervaloAlertas(Number(req.body?.intervaloMin))));
+
+router.get('/alertas/sonido', requireAuth, async (_req, res) => {
+  try {
+    const wav = await getSonidoAlerta();
+    if (!wav) return res.status(404).json({ error: 'No hay un sonido propio cargado.' });
+    res.type('audio/wav').send(wav);
+  } catch (error) {
+    console.error('❌ [DEBUG-ROUTES-API] Error en GET /alertas/sonido:', error.message);
+    res.status(500).json({ error: 'No se pudo leer el sonido.' });
+  }
+});
+
+router.put('/alertas/sonido', requireAuth, requireAdminRole, express.raw({ type: 'audio/wav', limit: MAX_SONIDO_BYTES }), (req, res) =>
+  responderAlertas(res, () => setSonidoAlerta(req.body, req.query.nombre)));
+
+router.delete('/alertas/sonido', requireAuth, requireAdminRole, (_req, res) =>
+  responderAlertas(res, borrarSonidoAlerta));
 
 router.put('/session-config', async (req, res) => {
   const { sessionTimeoutMs, sessionPrewarningMs, esperaRespuestaMs } = req.body;
