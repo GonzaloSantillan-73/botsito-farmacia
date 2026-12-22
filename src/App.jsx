@@ -388,7 +388,7 @@ function App() {
                 notifyNewEvent({
                   conversationId: active.id,
                   esMensaje: true,
-                title: 'Nuevo mensaje',
+                  title: 'Nuevo mensaje',
                   body: `${recortarNombre(active.real_name || active.client_name) || active.client_phone} te escribió.`
                 });
               }
