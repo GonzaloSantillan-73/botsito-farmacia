@@ -48,12 +48,14 @@ export const requestDesktopPermission = async () => {
   }
 };
 
-export const showDesktopNotification = (title, body) => {
+export const showDesktopNotification = (title, body, silent = false) => {
   if (!('Notification' in window) || Notification.permission !== 'granted') {
     return;
   }
   try {
-    new Notification(title, { body, icon: '/favicon.svg' });
+    // Si suena la alerta del CRM, el aviso de Windows va sin su propio sonido
+    // para que no se escuchen dos.
+    new Notification(title, { body, icon: '/favicon.svg', silent });
   } catch (err) {
     console.error('❌ [DEBUG-LIB-NOTIFICATIONS] No se pudo mostrar la notificación de escritorio:', err);
   }
@@ -148,9 +150,21 @@ export const playAlertSound = async () => {
 // notificación de escritorio igual depende del permiso del navegador
 // (ver showDesktopNotification): si nunca se concedió, no hay forma de
 // forzarla desde acá.
-export const notifyNewEvent = ({ title, body }) => {
+// Un solo mensaje puede llegar como varios eventos seguidos (chat nuevo,
+// mensaje, pase a "En espera"): por cada chat se avisa una vez en este lapso.
+const PAUSA_POR_CHAT_MS = 15000;
+const ultimoAvisoPorChat = new Map();
+
+export const notifyNewEvent = ({ title, body, conversationId }) => {
+  if (conversationId) {
+    const ahora = Date.now();
+    if (ahora - (ultimoAvisoPorChat.get(conversationId) || 0) < PAUSA_POR_CHAT_MS) return;
+    ultimoAvisoPorChat.set(conversationId, ahora);
+  }
   const prefs = getNotificationPrefs();
   const esAdmin = isAdminRole();
-  if (prefs.sound || !esAdmin) playAlertSound();
-  if (prefs.desktop || !esAdmin) showDesktopNotification(title, body);
+  const suena = prefs.sound || !esAdmin;
+  if (suena) playAlertSound();
+  // Con el audio todavía bloqueado por el navegador, queda el sonido de Windows.
+  if (prefs.desktop || !esAdmin) showDesktopNotification(title, body, suena && audioCtx?.state === 'running');
 };

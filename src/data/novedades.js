@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-22-sonido-doble',
+    fecha: '2026-12-22',
+    tipo: 'correccion',
+    para: 'todos',
+    titulo: 'El aviso ya no suena dos veces',
+    detalle: [
+      'Al entrar un mensaje, el CRM a veces avisaba *dos veces* por el mismo chat. Ahora avisa una sola.'
+    ]
+  },
+  {
     id: '2026-12-22-alertas-de-espera',
     fecha: '2026-12-22',
     tipo: 'mejora',

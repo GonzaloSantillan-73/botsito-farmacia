@@ -386,6 +386,7 @@ function App() {
               // sí suena la alerta igual que en cualquier otra bandeja.
               if (payload.new?.sender_type === 'client') {
                 notifyNewEvent({
+                  conversationId: active.id,
                   title: 'Nuevo mensaje',
                   body: `${recortarNombre(active.real_name || active.client_name) || active.client_phone} te escribió.`
                 });
@@ -410,6 +411,7 @@ function App() {
             // en su bandeja, así que tampoco debe sonar.
             if (conv) {
               notifyNewEvent({
+                conversationId: conv.id,
                 title: 'Nuevo mensaje',
                 body: `${recortarNombre(conv.real_name || conv.client_name) || conv.client_phone || 'Un cliente'} te escribió.`
               });
@@ -492,6 +494,7 @@ function App() {
                   if (error) console.error('❌ [DEBUG-COMPONENT-App] error consultando nombre_completo (UPDATE):', error);
                   const nombre = data?.nombre_completo || payload.new.client_name || payload.new.client_phone || 'Un cliente';
                   notifyNewEvent({
+                    conversationId: payload.new.id,
                     title: 'Cliente esperando un asesor',
                     body: `${recortarNombre(nombre)} quiere hablar con un humano.`
                   });
@@ -520,6 +523,7 @@ function App() {
                   }
                 }
                 notifyNewEvent({
+                  conversationId: payload.new.id,
                   title: 'Nuevo chat entrante',
                   body: `${recortarNombre(nombre)} inició una conversación.`
                 });
