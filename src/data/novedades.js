@@ -17,7 +17,7 @@ export const NOVEDADES = [
     para: 'todos',
     titulo: 'El aviso ya no suena dos veces',
     detalle: [
-      'Al entrar un mensaje, el CRM a veces avisaba *dos veces* por el mismo chat. Ahora avisa una sola.'
+      'Al entrar un mensaje, el CRM a veces avisaba *dos veces* por el mismo chat. Ahora un chat nuevo avisa una sola vez, y cada mensaje del cliente sigue sonando.'
     ]
   },
   {

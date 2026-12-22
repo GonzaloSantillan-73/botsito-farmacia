@@ -150,15 +150,16 @@ export const playAlertSound = async () => {
 // notificación de escritorio igual depende del permiso del navegador
 // (ver showDesktopNotification): si nunca se concedió, no hay forma de
 // forzarla desde acá.
-// Un solo mensaje puede llegar como varios eventos seguidos (chat nuevo,
-// mensaje, pase a "En espera"): por cada chat se avisa una vez en este lapso.
+// Cada mensaje del cliente avisa siempre. Los avisos del chat en sí (chat
+// nuevo, pase a "En espera") llegan junto con un mensaje, así que se omiten si
+// ese chat ya avisó dentro de este lapso, para que no suene dos veces.
 const PAUSA_POR_CHAT_MS = 15000;
 const ultimoAvisoPorChat = new Map();
 
-export const notifyNewEvent = ({ title, body, conversationId }) => {
+export const notifyNewEvent = ({ title, body, conversationId, esMensaje = false }) => {
   if (conversationId) {
     const ahora = Date.now();
-    if (ahora - (ultimoAvisoPorChat.get(conversationId) || 0) < PAUSA_POR_CHAT_MS) return;
+    if (!esMensaje && ahora - (ultimoAvisoPorChat.get(conversationId) || 0) < PAUSA_POR_CHAT_MS) return;
     ultimoAvisoPorChat.set(conversationId, ahora);
   }
   const prefs = getNotificationPrefs();

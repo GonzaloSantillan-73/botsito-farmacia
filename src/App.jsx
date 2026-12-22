@@ -387,7 +387,8 @@ function App() {
               if (payload.new?.sender_type === 'client') {
                 notifyNewEvent({
                   conversationId: active.id,
-                  title: 'Nuevo mensaje',
+                  esMensaje: true,
+                title: 'Nuevo mensaje',
                   body: `${recortarNombre(active.real_name || active.client_name) || active.client_phone} te escribió.`
                 });
               }
@@ -412,6 +413,7 @@ function App() {
             if (conv) {
               notifyNewEvent({
                 conversationId: conv.id,
+                esMensaje: true,
                 title: 'Nuevo mensaje',
                 body: `${recortarNombre(conv.real_name || conv.client_name) || conv.client_phone || 'Un cliente'} te escribió.`
               });
