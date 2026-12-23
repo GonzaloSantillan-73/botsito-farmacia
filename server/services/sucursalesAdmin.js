@@ -22,7 +22,22 @@ export const listarSucursales = async () => {
   return resultado;
 };
 
-export const crearSucursal = async ({ nombre, direccion, googleMapsUrl }) => {
+// undefined = no tocar la columna; vacío = desvincular.
+const normalizarPlexId = (valor) => {
+  if (valor === undefined) return undefined;
+  if (valor === null || String(valor).trim() === '') return null;
+  const id = Number(valor);
+  if (!Number.isInteger(id) || id <= 0) throw new Error('El ID de sucursal de Plex tiene que ser un número entero.');
+  return id;
+};
+
+const errorDeGuardado = (error) => (
+  error.code === '23505' && error.message?.includes('plex_sucursal_id')
+    ? new Error('Ese ID de Plex ya está cargado en otra sucursal.')
+    : error
+);
+
+export const crearSucursal = async ({ nombre, direccion, googleMapsUrl, plexSucursalId }) => {
   console.log('🔍 [DEBUG-SERVICE-SUCURSALESADMIN] crearSucursal() — parámetros recibidos:', { nombre, direccion, googleMapsUrl });
 
   if (!nombre?.trim()) {
@@ -47,6 +62,8 @@ export const crearSucursal = async ({ nombre, direccion, googleMapsUrl }) => {
     direccion: direccion.trim(),
     google_maps_url: googleMapsUrl.trim()
   };
+  const plexId = normalizarPlexId(plexSucursalId);
+  if (plexId !== undefined) payload.plex_sucursal_id = plexId;
 
   // Las coordenadas se resuelven solas a partir del link de Maps (que ya es
   // obligatorio) para no pedirle al admin que cargue lat/lng a mano. Si no se
@@ -73,13 +90,13 @@ export const crearSucursal = async ({ nombre, direccion, googleMapsUrl }) => {
   console.log('📡 [DEBUG-SERVICE-SUCURSALESADMIN] Resultado query sucursales (insert) — data:', data, 'error:', error);
   if (error) {
     console.error('❌ [DEBUG-SERVICE-SUCURSALESADMIN] crearSucursal() — error creando sucursal:', error);
-    throw error;
+    throw errorDeGuardado(error);
   }
   console.log('✅ [DEBUG-SERVICE-SUCURSALESADMIN] crearSucursal() — valor de retorno:', data);
   return data;
 };
 
-export const actualizarSucursal = async (id, { nombre, direccion, googleMapsUrl }) => {
+export const actualizarSucursal = async (id, { nombre, direccion, googleMapsUrl, plexSucursalId }) => {
   console.log('🔍 [DEBUG-SERVICE-SUCURSALESADMIN] actualizarSucursal() — parámetros recibidos:', { id, nombre, direccion, googleMapsUrl });
 
   if (!direccion?.trim()) {
@@ -98,6 +115,8 @@ export const actualizarSucursal = async (id, { nombre, direccion, googleMapsUrl 
     google_maps_url: googleMapsUrl.trim()
   };
   if (nombre?.trim()) updates.nombre = nombre.trim();
+  const plexId = normalizarPlexId(plexSucursalId);
+  if (plexId !== undefined) updates.plex_sucursal_id = plexId;
 
   console.log('🔍 [DEBUG-SERVICE-SUCURSALESADMIN] actualizarSucursal() — resolviendo coordenadas desde URL:', googleMapsUrl.trim());
   const coords = await extraerCoordenadasDeUrl(googleMapsUrl.trim()).catch((err) => {
@@ -120,7 +139,7 @@ export const actualizarSucursal = async (id, { nombre, direccion, googleMapsUrl 
   console.log('📡 [DEBUG-SERVICE-SUCURSALESADMIN] Resultado query sucursales (update) — data:', data, 'error:', error);
   if (error) {
     console.error('❌ [DEBUG-SERVICE-SUCURSALESADMIN] actualizarSucursal() — error actualizando sucursal:', error);
-    throw error;
+    throw errorDeGuardado(error);
   }
   console.log('✅ [DEBUG-SERVICE-SUCURSALESADMIN] actualizarSucursal() — valor de retorno:', data);
   return data;

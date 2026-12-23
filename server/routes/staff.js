@@ -2,6 +2,7 @@ import express from 'express';
 import { requireAuth, requireAdminRole } from './adminAuth.js';
 import { crearEmpleadoParaSucursal, actualizarEmpleado, eliminarEmpleado } from '../services/staffAuth.js';
 import { listarSucursales, crearSucursal, actualizarSucursal, eliminarSucursal, actualizarEstadoSucursal } from '../services/sucursalesAdmin.js';
+import { verificarSucursalPlex } from '../services/apiPrecios.js';
 
 const router = express.Router();
 
@@ -103,6 +104,16 @@ router.delete('/:id', async (req, res) => {
 
 // Sucursales propias (dirección, maps, whatsapp, horario, empleados) para el
 // panel de administración. Ya no dependen de ningún catálogo externo.
+// Comprueba contra la API de precios que un ID de sucursal de Plex exista.
+router.get('/plex/sucursales/:plexId', async (req, res) => {
+  try {
+    res.json(await verificarSucursalPlex(req.params.plexId));
+  } catch (error) {
+    console.error('[STAFF] Error verificando sucursal de Plex:', error.message);
+    res.status(502).json({ error: error.message });
+  }
+});
+
 router.get('/sucursales', async (req, res) => {
   console.log('🔍 [DEBUG-ROUTES-STAFF] GET /sucursales - req.method:', req.method, '| req.originalUrl:', req.originalUrl, '| req.path:', req.path);
   console.log('🔍 [DEBUG-ROUTES-STAFF] GET /sucursales - req.body:', req.body);
@@ -135,11 +146,11 @@ router.post('/sucursales', async (req, res) => {
   console.log('🔍 [DEBUG-ROUTES-STAFF] POST /sucursales - req.params:', req.params);
   console.log('🔍 [DEBUG-ROUTES-STAFF] POST /sucursales - req.admin (role, sucursalId, username, sub):', req.admin);
 
-  const { nombre, direccion, googleMapsUrl } = req.body;
+  const { nombre, direccion, googleMapsUrl, plexSucursalId } = req.body;
 
   try {
     console.log('🔍 [DEBUG-ROUTES-STAFF] POST /sucursales - llamando a crearSucursal (servicio, no es supabase.from directo) con:', { nombre, direccion, googleMapsUrl });
-    const sucursal = await crearSucursal({ nombre, direccion, googleMapsUrl });
+    const sucursal = await crearSucursal({ nombre, direccion, googleMapsUrl, plexSucursalId });
     console.log('✅ [DEBUG-ROUTES-STAFF] POST /sucursales - resultado crearSucursal:', sucursal);
     console.log(`[STAFF] Sucursal creada: ${sucursal.nombre}`);
     const responseBody201 = { success: true, sucursal };
@@ -163,11 +174,11 @@ router.put('/sucursales/:id', async (req, res) => {
   console.log('🔍 [DEBUG-ROUTES-STAFF] PUT /sucursales/:id - req.params:', req.params);
   console.log('🔍 [DEBUG-ROUTES-STAFF] PUT /sucursales/:id - req.admin (role, sucursalId, username, sub):', req.admin);
 
-  const { nombre, direccion, googleMapsUrl } = req.body;
+  const { nombre, direccion, googleMapsUrl, plexSucursalId } = req.body;
 
   try {
     console.log('🔍 [DEBUG-ROUTES-STAFF] PUT /sucursales/:id - llamando a actualizarSucursal (servicio, no es supabase.from directo) con id:', req.params.id, '| datos:', { nombre, direccion, googleMapsUrl });
-    const sucursal = await actualizarSucursal(req.params.id, { nombre, direccion, googleMapsUrl });
+    const sucursal = await actualizarSucursal(req.params.id, { nombre, direccion, googleMapsUrl, plexSucursalId });
     console.log('✅ [DEBUG-ROUTES-STAFF] PUT /sucursales/:id - resultado actualizarSucursal:', sucursal);
     console.log(`[STAFF] Sucursal actualizada: ${sucursal.nombre}`);
     const responseBody200 = { success: true, sucursal };
