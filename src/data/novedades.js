@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-23-armador-un-producto',
+    fecha: '2026-12-23',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Armador de mensaje: un producto por vez',
+    detalle: [
+      'El *Armador de mensaje* ahora admite *un solo producto*. Para cargar otro, quitá el que está con el ícono del tacho.'
+    ]
+  },
+  {
     id: '2026-12-23-buscador-productos',
     fecha: '2026-12-23',
     tipo: 'nuevo',

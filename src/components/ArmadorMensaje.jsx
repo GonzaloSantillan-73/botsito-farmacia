@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { ShoppingBag, Plus, Trash2, X, CornerDownLeft } from 'lucide-react';
 import BuscadorProducto from './BuscadorProducto';
 
-// Armador de mensajes: arma la lista de productos (nombre, precio, cantidad y
+// Armador de mensajes: arma UN producto (nombre, precio, cantidad y
 // % de descuento) con el mismo formato que el cotizador, pero SIN encabezado,
 // envío ni totales, y la agrega al final de lo que el operador esté
 // escribiendo. Es opcional y no guarda nada (no es una cotización ni un
 // pedido): sólo sirve para mandar productos ordenados en un mismo mensaje.
-// La lista vive en ChatArea (por chat) y no se vacía al agregarla, por si
-// hay que volver a mandarla.
+// El producto vive en ChatArea (por chat) y no se borra al agregarlo, por si
+// hay que volver a mandarlo. Para cargar otro, primero hay que quitarlo.
 
 export const formatearProductosParaMensaje = (productos) => productos.map(p => {
   const bruto = p.precio * p.cantidad;
@@ -38,7 +38,8 @@ export default function ArmadorMensaje({ productos, setProductos, onAgregarAlMen
   const precioNum = parseFloat(precio);
   const cantidadNum = parseInt(cantidad, 10);
   const descuentoNum = Math.min(100, Math.max(0, parseFloat(descuento) || 0));
-  const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0;
+  const completo = productos.length > 0; // un solo producto por mensaje
+  const puedeAgregar = !completo && nombre.trim() && precioNum > 0 && cantidadNum > 0;
 
   const agregarProducto = (e) => {
     e?.preventDefault();
@@ -74,6 +75,7 @@ export default function ArmadorMensaje({ productos, setProductos, onAgregarAlMen
         </button>
       </div>
 
+      {!completo && (
       <form onSubmit={agregarProducto} autoComplete="off" className="p-3 space-y-2 border-b border-gray-100 dark:border-gray-700">
         <BuscadorProducto
           id="armador-producto"
@@ -134,13 +136,13 @@ export default function ArmadorMensaje({ productos, setProductos, onAgregarAlMen
           </button>
         </div>
       </form>
+      )}
 
       {productos.length === 0 ? (
         <p className="px-3 py-4 text-xs text-center text-gray-400 dark:text-gray-500">
-          Agregá productos y después tocá "Agregar al mensaje".
+          Cargá un producto y después tocá "Agregar al mensaje".
         </p>
       ) : (
-        // A partir del 3er producto aparece la barra de desplazamiento.
         <ul className="max-h-[14.5rem] overflow-y-auto scrollbar-thin p-2 space-y-2">
           {productos.map(p => {
             const total = p.precio * p.cantidad * (1 - p.descuento / 100);
