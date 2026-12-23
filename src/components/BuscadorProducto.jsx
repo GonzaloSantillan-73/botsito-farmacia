@@ -30,6 +30,32 @@ const textoPromo = (promo) => {
   return `Promo ${valor || promo.nombre}${condiciones}${hasta}`;
 };
 
+export const redondearPct = (pct) => Math.round(pct * 100) / 100;
+
+// La promo más barata con precio propio (las combinadas, tipo 3x2, no traen
+// precio y no se aplican solas). Se expresa como % de descuento sobre el PVP,
+// con 4 decimales para que el total dé el precio promo al centavo.
+export const mejorPromo = (producto) => {
+  const [promo] = (producto.promociones || [])
+    .filter(p => p.precioPromo > 0 && p.precioPromo < producto.precio)
+    .sort((a, b) => a.precioPromo - b.precioPromo);
+  if (!promo) return null;
+  const hasta = promo.vigenteHasta ? `Vigente hasta el ${promo.vigenteHasta.split('-').reverse().slice(0, 2).join('/')}` : '';
+  return {
+    pct: Math.round((1 - promo.precioPromo / producto.precio) * 1e6) / 1e4,
+    texto: [...(promo.condiciones || []), hasta].filter(Boolean).join(' · ')
+  };
+};
+
+export function AvisoPromo({ promo }) {
+  if (!promo) return null;
+  return (
+    <p className="text-[11px] text-amber-700 dark:text-amber-400">
+      Promo aplicada ({redondearPct(promo.pct)}%){promo.texto ? `: ${promo.texto}` : ''}. Si no corresponde, poné 0 en %.
+    </p>
+  );
+}
+
 export default function BuscadorProducto({ value, onChange, onElegir, className, ...props }) {
   // Sólo se busca mientras el usuario escribe: un nombre ya elegido (o que
   // vino cargado de antes) no vuelve a abrir la lista.

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ShoppingBag, X, CornerDownLeft } from 'lucide-react';
-import BuscadorProducto from './BuscadorProducto';
+import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
 
 // Armador de mensajes: arma UN producto (nombre, precio, cantidad y % de
 // descuento) con el mismo formato que el cotizador, pero SIN encabezado, envío
@@ -15,7 +15,8 @@ export const formatearProductoParaMensaje = (p) => {
     `- ${p.nombre} (x${p.cantidad}):`,
     `  Precio unitario: $${p.precio.toFixed(2)}`
   ];
-  if (p.descuento > 0) lineas.push(`  Desc. (${p.descuento}%): -$${descuento.toFixed(2)}`);
+  if (p.descuento > 0) lineas.push(`  ${p.promo === undefined ? 'Desc.' : 'Promo'} (${redondearPct(p.descuento)}%): -$${descuento.toFixed(2)}`);
+  if (p.promo) lineas.push(`  _${p.promo}_`);
   lineas.push(`  Total: $${(bruto - descuento).toFixed(2)}`);
   return lineas.join('\n');
 };
@@ -32,16 +33,34 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const [precio, setPrecio] = useState('');
   const [cantidad, setCantidad] = useState('1');
   const [descuento, setDescuento] = useState('0');
+  const [promo, setPromo] = useState(null);
 
   const precioNum = parseFloat(precio);
   const cantidadNum = parseInt(cantidad, 10);
   const descuentoNum = Math.min(100, Math.max(0, parseFloat(descuento) || 0));
   const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0;
+  // Deja de ser "la promo" si el operador cambia el descuento a mano.
+  const promoVigente = promo && descuentoNum === promo.pct ? promo : null;
+
+  const elegirProducto = (p) => {
+    const mejor = mejorPromo(p);
+    setNombre(p.nombre);
+    setPrecio(String(p.precio));
+    setDescuento(String(mejor?.pct ?? 0));
+    setPromo(mejor);
+  };
+
+  const escribirNombre = (valor) => {
+    setNombre(valor);
+    // Otro producto: la promo del anterior no corresponde.
+    if (promoVigente) setDescuento('0');
+    setPromo(null);
+  };
 
   const agregarAlMensaje = (e) => {
     e.preventDefault();
     if (!puedeAgregar) return;
-    onAgregarAlMensaje({ nombre: nombre.trim(), precio: precioNum, cantidad: cantidadNum, descuento: descuentoNum });
+    onAgregarAlMensaje({ nombre: nombre.trim(), precio: precioNum, cantidad: cantidadNum, descuento: descuentoNum, promo: promoVigente?.texto });
   };
 
   return (
@@ -61,8 +80,8 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
           id="armador-producto"
           {...SIN_AUTOCOMPLETAR}
           value={nombre}
-          onChange={setNombre}
-          onElegir={(p) => { setNombre(p.nombre); setPrecio(String(p.precio)); }}
+          onChange={escribirNombre}
+          onElegir={elegirProducto}
           placeholder="Medicamento / Producto"
           className={inputClase}
           autoFocus
@@ -99,6 +118,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
               type="number"
               min="0"
               max="100"
+              step="any"
               value={descuento}
               onChange={(e) => { setDescuento(e.target.value); }}
               title="% de descuento"
@@ -107,6 +127,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
             <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-gray-400">%</span>
           </div>
         </div>
+        <AvisoPromo promo={promoVigente} />
         <button
           type="submit"
           disabled={!puedeAgregar}

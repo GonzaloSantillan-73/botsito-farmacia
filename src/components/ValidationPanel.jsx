@@ -9,7 +9,7 @@ import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
-import BuscadorProducto from './BuscadorProducto';
+import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
 
 // Estados en los que la conversación ya está cerrada (mismo criterio que en ChatArea/Sidebar).
 const ESTADOS_CERRADOS = ['finalizada', 'resolved', 'rejected'];
@@ -145,6 +145,24 @@ export default function ValidationPanel({
   const [newItemPrice, setNewItemPrice] = useState('');
   const [newItemQuantity, setNewItemQuantity] = useState('1');
   const [newItemDiscount, setNewItemDiscount] = useState('0');
+  const [newItemPromo, setNewItemPromo] = useState(null);
+  // Deja de ser "la promo" si el operador cambia el descuento a mano.
+  const promoVigente = newItemPromo && parseFloat(newItemDiscount) === newItemPromo.pct ? newItemPromo : null;
+
+  const elegirProducto = (p) => {
+    const mejor = mejorPromo(p);
+    setNewItemName(p.nombre);
+    setNewItemPrice(String(p.precio));
+    setNewItemDiscount(String(mejor?.pct ?? 0));
+    setNewItemPromo(mejor);
+  };
+
+  const escribirNombre = (valor) => {
+    setNewItemName(valor);
+    // Otro producto: la promo del anterior no corresponde.
+    if (promoVigente) setNewItemDiscount('0');
+    setNewItemPromo(null);
+  };
   const [shippingCost, setShippingCost] = useState('');
   const [enviandoCotizacion, setEnviandoCotizacion] = useState(false);
   const [errorCotizacion, setErrorCotizacion] = useState('');
@@ -169,8 +187,10 @@ export default function ValidationPanel({
       name: newItemName,
       price: parseFloat(newItemPrice),
       quantity: Math.max(1, parseInt(newItemQuantity) || 1),
-      discount: Math.min(100, Math.max(0, parseInt(newItemDiscount) || 0))
+      discount: Math.min(100, Math.max(0, parseFloat(newItemDiscount) || 0)),
+      ...(promoVigente && { promo: promoVigente.texto })
     }]);
+    setNewItemPromo(null);
     setNewItemName('');
     setNewItemPrice('');
     setNewItemQuantity('1');
@@ -272,7 +292,9 @@ export default function ValidationPanel({
       message += `- ${item.name} (x${item.quantity}):\n`;
       message += `  Precio unitario: $${item.price.toFixed(2)}\n`;
       if (item.discount > 0) {
-        message += `  Desc. OS (${item.discount}%): -$${itemDiscount.toFixed(2)}\n`;
+        // Una promo no es un descuento de obra social (y suele excluirla).
+        message += `  ${item.promo === undefined ? 'Desc. OS' : 'Promo'} (${redondearPct(item.discount)}%): -$${itemDiscount.toFixed(2)}\n`;
+        if (item.promo) message += `  _${item.promo}_\n`;
       }
       message += `  Total: $${itemFinal.toFixed(2)}\n\n`;
       itemsParaGuardar.push({
@@ -698,8 +720,8 @@ export default function ValidationPanel({
                       placeholder="Medicamento / Producto"
                       className="w-full text-sm p-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
                       value={newItemName}
-                      onChange={setNewItemName}
-                      onElegir={p => { setNewItemName(p.nombre); setNewItemPrice(String(p.precio)); }}
+                      onChange={escribirNombre}
+                      onElegir={elegirProducto}
                     />
                   </div>
                   <div className="col-span-6 @sm:col-span-4">
@@ -761,6 +783,9 @@ export default function ValidationPanel({
                       <Plus size={18} />
                     </button>
                   </div>
+                  {promoVigente && (
+                    <div className="col-span-12"><AvisoPromo promo={promoVigente} /></div>
+                  )}
                 </div>
 
                 {/* Lista de Items */}
@@ -770,7 +795,7 @@ export default function ValidationPanel({
                       <div key={item.id} className="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2 rounded border border-gray-100 dark:border-gray-700 text-sm">
                         <div className="flex-1 truncate pr-2">
                           <span className="font-medium text-gray-800 dark:text-gray-200 block truncate">{item.name}</span>
-                          <span className="text-xs text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} c/u{item.discount > 0 ? ` - ${item.discount}% desc` : ''}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} c/u{item.discount > 0 ? ` - ${redondearPct(item.discount)}% ${item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <input

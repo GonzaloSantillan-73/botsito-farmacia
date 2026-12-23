@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-23-promo-automatica',
+    fecha: '2026-12-23',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'La promoción se aplica al elegir el producto',
+    detalle: [
+      'Al elegir un producto de la lista, si tiene *promoción* se carga el descuento solo y se muestran sus *condiciones*, que también van en el mensaje al cliente.',
+      'Si no corresponde (por ejemplo, venta con obra social), poné *0* en el %.'
+    ]
+  },
+  {
     id: '2026-12-23-armador-un-producto',
     fecha: '2026-12-23',
     tipo: 'mejora',
@@ -28,7 +39,7 @@ export const NOVEDADES = [
     titulo: 'Buscador de productos en el Carrito',
     detalle: [
       'Al escribir 3 letras o más en *Medicamento / Producto* (Carrito y Armador de mensaje) aparece la lista de productos de Plex con *precio, stock y promociones*. Al elegir uno se completan el nombre y el precio.',
-      'El descuento no se aplica solo: revisá las condiciones de la promoción y cargalo si corresponde.'
+      'Revisá siempre las condiciones de la promoción antes de enviar.'
     ]
   },
   {
