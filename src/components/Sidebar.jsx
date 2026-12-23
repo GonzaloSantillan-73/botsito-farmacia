@@ -444,7 +444,7 @@ export default function Sidebar({
             const showEsperando = esperando && !isDerivadoTab;
             const noLeidos = conv.unreadCount || 0;
             const vencida = !isDerivadoTab && esperaVencida(conv, intervaloAlertaMin, ahora);
-            const demorada = !isDerivadoTab && respuestaVencida(sinRespuesta[conv.id], respuestaAlertaMin, ahora);
+            const demorada = respuestaVencida(sinRespuesta[conv.id], respuestaAlertaMin, ahora);
             const activa = activeConversation?.id === conv.id;
             const fondo = vencida
               ? 'bg-red-100/70 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-950'
