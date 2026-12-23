@@ -9,6 +9,7 @@ import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
+import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
 
 // Estados en los que la conversación ya está cerrada (mismo criterio que en ChatArea/Sidebar).
@@ -140,6 +141,7 @@ export default function ValidationPanel({
   };
 
   // Quote State
+  const [anchoPanel, setAnchoPanel] = useAnchoPanel('ancho_panel_derecho');
   const [quoteItems, setQuoteItems] = useState([]);
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('');
@@ -404,7 +406,8 @@ export default function ValidationPanel({
   };
 
   return (
-    <div className={`${showMobile ? 'fixed inset-0 z-40 flex' : 'hidden'} md:static md:z-10 md:flex w-full md:w-1/4 md:min-w-[280px] md:max-w-sm @container bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 flex-col shadow-sm overflow-hidden`}>
+    <div className={`${showMobile ? 'fixed inset-0 z-40 flex' : 'hidden'} md:relative md:inset-auto md:z-10 md:flex w-full md:min-w-[280px] ${anchoPanel ? 'md:w-(--ancho-panel) md:max-w-[50vw] md:shrink-0' : 'md:w-1/4 md:max-w-sm'} @container bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 flex-col shadow-sm overflow-hidden`} style={anchoPanel ? { '--ancho-panel': `${anchoPanel}px` } : undefined}>
+      <TiradorAncho onCambiar={setAnchoPanel} />
       <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800 shrink-0">
         <span className="text-sm font-bold text-gray-700 dark:text-gray-300">Ficha del cliente</span>
         <button onClick={() => { onCloseMobile && onCloseMobile(); }} className="p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors">

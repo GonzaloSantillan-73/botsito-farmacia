@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-23-ancho-panel-derecho',
+    fecha: '2026-12-23',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Ancho ajustable del panel derecho',
+    detalle: [
+      'En la computadora podés *arrastrar el borde izquierdo* del panel del Carrito para hacerlo más ancho o más angosto. Queda guardado; con *doble clic* vuelve al tamaño automático.'
+    ]
+  },
+  {
     id: '2026-12-23-precio-plex-fijo',
     fecha: '2026-12-23',
     tipo: 'mejora',
