@@ -19,7 +19,7 @@ import AdminPasswordActionModal from './AdminPasswordActionModal';
 import { alertDialog } from '../lib/dialogService';
 import { recortarNombre } from '../lib/recortarNombre';
 import { ESPERA_AGRUPAR_MS } from '../lib/useBandejaSalida';
-import ArmadorMensaje, { formatearProductosParaMensaje } from './ArmadorMensaje';
+import ArmadorMensaje, { formatearProductoParaMensaje } from './ArmadorMensaje';
 import { esTemporadaFestiva, SaludoFestivo } from './Festivo';
 
 // Estados en los que la conversación ya está cerrada y no aplica el conteo de expiración.
@@ -103,21 +103,12 @@ export default function ChatArea({
   onOpenValidationMobile
 }) {
   const [showQuickResponses, setShowQuickResponses] = useState(false);
-  // Armador de mensajes (ver ArmadorMensaje.jsx): la lista de productos se
-  // guarda por chat y no se vacía al agregarla al mensaje.
+  // Armador de mensajes (ver ArmadorMensaje.jsx): un producto por vez.
   const [showArmador, setShowArmador] = useState(false);
-  const [productosPorChat, setProductosPorChat] = useState({});
-  const productosArmador = productosPorChat[activeConversation?.id] || [];
-  const setProductosArmador = (actualizar) => {
-    const id = activeConversation?.id;
-    if (!id) return;
-    setProductosPorChat(prev => ({ ...prev, [id]: typeof actualizar === 'function' ? actualizar(prev[id] || []) : actualizar }));
-  };
-  // Los productos van siempre al final de lo que ya está escrito.
-  const agregarProductosAlMensaje = () => {
-    if (productosArmador.length === 0) return;
-    const bloque = formatearProductosParaMensaje(productosArmador);
-    setMessageInput(prev => (prev.trim() ? `${prev.replace(/s+$/, '')}
+  // El producto va siempre al final de lo que ya está escrito.
+  const agregarProductoAlMensaje = (producto) => {
+    const bloque = formatearProductoParaMensaje(producto);
+    setMessageInput(prev => (prev.trim() ? `${prev.trimEnd()}
 
 ${bloque}` : bloque));
     setShowArmador(false);
@@ -166,8 +157,7 @@ ${bloque}` : bloque));
   const [respondiendoA, setRespondiendoA] = useState(null);
   useEffect(() => {
     setRespondiendoA(null);
-    // La ventanita del armador se cierra al cambiar de chat (la lista de
-    // cada chat queda guardada).
+    // La ventanita del armador se cierra al cambiar de chat.
     setShowArmador(false);
   }, [activeConversation?.id]);
   const messagesContainerRef = useRef(null);
@@ -976,9 +966,7 @@ ${bloque}` : bloque));
           <div className="p-4 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 relative flex flex-col gap-2">
             {showArmador && (
               <ArmadorMensaje
-                productos={productosArmador}
-                setProductos={setProductosArmador}
-                onAgregarAlMensaje={agregarProductosAlMensaje}
+                onAgregarAlMensaje={agregarProductoAlMensaje}
                 onClose={() => { setShowArmador(false); }}
               />
             )}
@@ -1072,7 +1060,7 @@ ${bloque}` : bloque));
               <button
                 onClick={() => { setShowQuickResponses(false); setShowArmador(v => !v); }}
                 className={`h-10 px-2 flex items-center justify-center shrink-0 transition-colors rounded-lg ${showArmador ? 'bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400' : 'text-gray-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-950'}`}
-                title="Armador de mensaje: agregar productos ordenados al mensaje"
+                title="Armador de mensaje: agregar un producto ordenado al mensaje"
               >
                 <ShoppingBag size={20} />
               </button>

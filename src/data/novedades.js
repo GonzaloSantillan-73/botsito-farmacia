@@ -17,7 +17,7 @@ export const NOVEDADES = [
     para: 'todos',
     titulo: 'Armador de mensaje: un producto por vez',
     detalle: [
-      'El *Armador de mensaje* ahora admite *un solo producto*. Para cargar otro, quitá el que está con el ícono del tacho.'
+      'El *Armador de mensaje* ahora carga *un producto por vez*: completalo y tocá *Agregar al mensaje*. Para sumar otro, volvé a abrirlo.'
     ]
   },
   {
