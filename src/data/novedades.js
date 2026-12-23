@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-23-contador-sin-respuesta',
+    fecha: '2026-12-23',
+    tipo: 'nuevo',
+    para: 'todos',
+    titulo: 'Contador de espera en tus chats',
+    detalle: [
+      'En *Mis chats*, cada tarjeta con un cliente sin contestar muestra *cuánto tiempo lleva esperando tu respuesta*. El contador desaparece cuando le respondés.',
+      'También se corrigió que la tarjeta no se ponía roja en esa pestaña.'
+    ]
+  },
+  {
     id: '2026-12-22-aviso-sin-respuesta',
     fecha: '2026-12-22',
     tipo: 'mejora',

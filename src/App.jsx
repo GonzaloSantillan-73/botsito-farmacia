@@ -312,7 +312,8 @@ function App() {
   const tomadas = conversations.filter(c => c.status === 'esperando' && c.sucursal_id != null);
   const claveTomadas = tomadas.map(c => `${c.id}|${c.sucursal_id}|${c.last_message}|${c.updated_at}`).join();
   useEffect(() => {
-    if (!adminToken || !supabaseListo || !alertas.respuestaMin) {
+    // Se calcula aunque el aviso esté desactivado: el contador de la tarjeta lo usa igual.
+    if (!adminToken || !supabaseListo) {
       setSinRespuesta({});
       return;
     }
@@ -326,7 +327,7 @@ function App() {
       cancelado = true;
       clearInterval(intervalo);
     };
-  }, [adminToken, supabaseListo, alertas.respuestaMin, claveTomadas]);
+  }, [adminToken, supabaseListo, claveTomadas]);
 
   // Suena al vencer cada consulta y se repite mientras siga sin respuesta. Un
   // solo sonido por vuelta, aunque haya varias.

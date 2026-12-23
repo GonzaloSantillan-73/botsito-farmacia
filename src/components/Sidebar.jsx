@@ -214,6 +214,24 @@ const TABS = (isAdmin) => [
   { id: 'derivados', label: isAdmin ? 'Global' : 'Mis chats', icon: MessageSquare }
 ];
 
+// Cuánto hace que el cliente de una consulta tomada espera respuesta (ver
+// cargarSinRespuesta). Tiene su propio reloj para avanzar segundo a segundo.
+function ContadorSinRespuesta({ desde, vencida, isAdmin }) {
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    const intervalo = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(intervalo);
+  }, []);
+  return (
+    <div className={`inline-flex items-center gap-1 mb-1 px-2 py-0.5 rounded text-xs font-semibold ${vencida
+      ? 'bg-red-600 text-white'
+      : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400'}`}>
+      <Clock size={12} />
+      {isAdmin ? 'Sin respuesta hace' : 'Espera tu respuesta hace'} {formatWaitTime(ahora - new Date(desde).getTime())}
+    </div>
+  );
+}
+
 export default function Sidebar({
   borradores = {},
   intervaloAlertaMin = 0,
@@ -480,6 +498,9 @@ export default function Sidebar({
                   <><span className="font-semibold text-green-600 dark:text-green-500">Borrador:</span> {borradores[conv.id].replace(/\s+/g, ' ')}</>
                 ) : conv.last_message ? renderWhatsAppText(conv.last_message, { singleLine: true }) : <span className="italic text-gray-400">Nueva conversación</span>}
               </div>
+              {isDerivadoTab && sinRespuesta[conv.id] && (
+                <ContadorSinRespuesta desde={sinRespuesta[conv.id]} vencida={demorada} isAdmin={isAdmin} />
+              )}
               {showEsperando && soyStaff && miSucursalId && (
                 <button
                   onClick={(e) => handleTomar(e, conv)}
