@@ -11,7 +11,10 @@
 const URL_POR_DEFECTO = 'https://api-precios.redmifarma.com.ar';
 
 const consultar = async (ruta) => {
-  const { API_PRECIOS_URL, API_PRECIOS_CF_ID, API_PRECIOS_CF_SECRET, API_PRECIOS_CLAVE } = process.env;
+  // trim: un espacio o salto de línea pegado junto a la clave la invalida.
+  const [API_PRECIOS_URL, API_PRECIOS_CF_ID, API_PRECIOS_CF_SECRET, API_PRECIOS_CLAVE] =
+    ["API_PRECIOS_URL", "API_PRECIOS_CF_ID", "API_PRECIOS_CF_SECRET", "API_PRECIOS_CLAVE"]
+      .map(k => process.env[k]?.trim());
   if (!API_PRECIOS_CF_ID || !API_PRECIOS_CF_SECRET || !API_PRECIOS_CLAVE) {
     throw new Error('Falta configurar las credenciales de la API de precios en el servidor.');
   }
@@ -32,7 +35,8 @@ const consultar = async (ruta) => {
   }
 
   if (!res.ok) {
-    console.error(`[API PRECIOS] HTTP ${res.status} en ${ruta}`);
+    // cf-ray identifica el rechazo en Cloudflare (Security > Events / Access).
+    console.error(`[API PRECIOS] HTTP ${res.status} en ${ruta} (cf-ray: ${res.headers.get("cf-ray") || "sin dato"})`);
     const motivos = {
       401: 'La clave de la API de precios es incorrecta.',
       403: 'Cloudflare rechazó las credenciales de la API de precios.',
