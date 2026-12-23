@@ -6,10 +6,11 @@ import { alertDialog } from '../lib/dialogService';
 // Motivos más repetidos en "Otra razón". "Otro" abre un campo para escribirlo.
 const MOTIVOS = [
   'Consulta de precio',
-  'Consulta general',
-  'El cliente no respondió',
-  'Compra en la sucursal',
-  'Sin stock'
+  'Receta u obra social',
+  'Sin stock / no lo trabajamos',
+  'Horarios o ubicación',
+  'Solo saludo, servicios, reclamos o pruebas',
+  'Compra en la sucursal'
 ];
 const MOTIVO_OTRO = 'Otro';
 
@@ -177,7 +178,7 @@ export default function CloseChatModal({
               <select
                 value={motivo}
                 onChange={(e) => { setMotivo(e.target.value); }}
-                className="w-full p-3 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-white"
+                className="select-motivo"
                 required
               >
                 <option value="" disabled>Elegí un motivo...</option>

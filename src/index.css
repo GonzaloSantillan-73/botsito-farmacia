@@ -67,3 +67,78 @@
 @media (prefers-reduced-motion: reduce) {
   .festivo-foco { animation: none; }
 }
+
+/* Desplegable de motivos al finalizar una consulta (CloseChatModal.jsx), sin
+   iconos. Donde el navegador soporta el select personalizable (Chrome/Edge)
+   también se estiliza la lista abierta; en el resto queda el select nativo. */
+.select-motivo {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-gray-800);
+  background: var(--color-white);
+  border: 1px solid var(--color-gray-300);
+  border-radius: 0.75rem;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.select-motivo:hover { border-color: var(--color-amber-400); }
+.select-motivo:focus-visible,
+.select-motivo:open {
+  border-color: var(--color-amber-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-amber-500) 25%, transparent);
+}
+.select-motivo:invalid { color: var(--color-gray-400); }
+.dark .select-motivo {
+  color: var(--color-gray-100);
+  background: var(--color-gray-800);
+  border-color: var(--color-gray-600);
+  color-scheme: dark;
+}
+
+@supports (appearance: base-select) {
+  .select-motivo,
+  .select-motivo::picker(select) { appearance: base-select; }
+  .select-motivo { min-height: 0; }
+  .select-motivo::picker-icon { display: none; }
+  .select-motivo::picker(select) {
+    width: anchor-size(width);
+    margin-block: 0.375rem;
+    padding: 0.375rem;
+    background: var(--color-white);
+    border: 1px solid var(--color-gray-200);
+    border-radius: 0.75rem;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+  }
+  .select-motivo option {
+    padding: 0.625rem 0.75rem;
+    min-height: 0;
+    font-weight: 400;
+    color: var(--color-gray-700);
+    border-radius: 0.5rem;
+    outline: none;
+    cursor: pointer;
+  }
+  .select-motivo option::checkmark { display: none; }
+  .select-motivo option:disabled { display: none; }
+  .select-motivo option:hover,
+  .select-motivo option:focus-visible { background: var(--color-gray-100); }
+  .select-motivo option:checked {
+    font-weight: 600;
+    color: var(--color-amber-800);
+    background: var(--color-amber-50);
+  }
+  .dark .select-motivo::picker(select) {
+    background: var(--color-gray-800);
+    border-color: var(--color-gray-700);
+  }
+  .dark .select-motivo option { color: var(--color-gray-200); }
+  .dark .select-motivo option:hover,
+  .dark .select-motivo option:focus-visible { background: var(--color-gray-700); }
+  .dark .select-motivo option:checked {
+    color: var(--color-amber-400);
+    background: var(--color-amber-950);
+  }
+}
