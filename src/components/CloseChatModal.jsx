@@ -3,6 +3,16 @@ import { X, Loader2, CheckCircle2, MessageSquare } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { alertDialog } from '../lib/dialogService';
 
+// Motivos más repetidos en "Otra razón". "Otro" abre un campo para escribirlo.
+const MOTIVOS = [
+  'Consulta de precio',
+  'Consulta general',
+  'El cliente no respondió',
+  'Compra en la sucursal',
+  'Sin stock'
+];
+const MOTIVO_OTRO = 'Otro';
+
 export default function CloseChatModal({
   isOpen,
   onClose,
@@ -11,6 +21,7 @@ export default function CloseChatModal({
 }) {
 
   const [selectedStatus, setSelectedStatus] = useState('');
+  const [motivo, setMotivo] = useState('');
   const [reason, setReason] = useState('');
   const [amount, setAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -25,6 +36,8 @@ export default function CloseChatModal({
   React.useEffect(() => {
     if (!isOpen || !activeConversation?.id) return;
     setAmount('');
+    setMotivo('');
+    setReason('');
     setPedirCalificacion(true);
     supabase
       .from('pedidos_cotizados')
@@ -40,11 +53,14 @@ export default function CloseChatModal({
 
   if (!isOpen) return null;
 
+  // Lo que se guarda en sale_reason: el motivo elegido, o lo escrito en "Otro".
+  const motivoFinal = motivo === MOTIVO_OTRO ? reason.trim() : motivo;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!selectedStatus) return;
-    if (selectedStatus === 'otra' && !reason.trim()) return;
+    if (selectedStatus === 'otra' && !motivoFinal) return;
     if (selectedStatus === 'concretada' && !amount.trim()) return;
 
     setIsSubmitting(true);
@@ -54,7 +70,7 @@ export default function CloseChatModal({
       const updateData = {
         sale_status: selectedStatus === 'otra' ? 'otra' : selectedStatus,
         sale_amount: selectedStatus === 'concretada' ? (parseFloat(amount) || 0) : null,
-        sale_reason: selectedStatus === 'otra' ? reason.trim() : null
+        sale_reason: selectedStatus === 'otra' ? motivoFinal : null
       };
 
       const { error } = await supabase
@@ -81,7 +97,7 @@ export default function CloseChatModal({
   };
 
   const isFormValid = selectedStatus
-    && (selectedStatus !== 'otra' || reason.trim().length > 0)
+    && (selectedStatus !== 'otra' || motivoFinal.length > 0)
     && (selectedStatus !== 'concretada' || amount.trim().length > 0);
 
   return (
@@ -158,13 +174,25 @@ export default function CloseChatModal({
               <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase mb-1">
                 Motivo <span className="text-rose-500">*</span>
               </label>
-              <textarea
-                value={reason}
-                onChange={(e) => { setReason(e.target.value); }}
-                placeholder="Escribe el motivo por el cual estás cerrando la consulta..."
-                className="w-full p-3 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none resize-none h-24"
+              <select
+                value={motivo}
+                onChange={(e) => { setMotivo(e.target.value); }}
+                className="w-full p-3 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-white"
                 required
-              />
+              >
+                <option value="" disabled>Elegí un motivo...</option>
+                {[...MOTIVOS, MOTIVO_OTRO].map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+              {motivo === MOTIVO_OTRO && (
+                <textarea
+                  value={reason}
+                  onChange={(e) => { setReason(e.target.value); }}
+                  placeholder="Escribe el motivo por el cual estás cerrando la consulta..."
+                  className="mt-2 w-full p-3 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none resize-none h-24"
+                  autoFocus
+                  required
+                />
+              )}
             </div>
           )}
 
