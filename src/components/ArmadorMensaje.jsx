@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ShoppingBag, X, CornerDownLeft } from 'lucide-react';
+import { CampoCantidad, PrecioConDescuento, hayDescuento } from './CamposProducto';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
 
 // Armador de mensajes: arma UN producto (nombre, precio, cantidad y % de
@@ -93,7 +94,9 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
           className={inputClase}
           autoFocus
         />
-        <div className="grid grid-cols-[1fr_5rem_5rem] gap-2">
+        <div className="flex gap-2">
+          <div className="flex-1 min-w-0">
+          {hayDescuento(precio, descuento) && <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">Precio original</span>}
           <div className="relative">
             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-gray-400">$</span>
             <input
@@ -110,17 +113,12 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
               className={`${inputClase} pl-6 ${precioFijo ? 'bg-gray-100! dark:bg-gray-800! cursor-not-allowed' : ''}`}
             />
           </div>
-          <input
-            id="armador-cant"
-          {...SIN_AUTOCOMPLETAR}
-            type="number"
-            min="1"
-            value={cantidad}
-            onChange={(e) => { setCantidad(e.target.value); }}
-            title="Cantidad"
-            className={inputClase}
-          />
-          <div className="relative">
+          </div>
+          <PrecioConDescuento precio={precio} descuento={descuento} />
+        </div>
+        <div className="flex gap-2">
+          <CampoCantidad id="armador-cant" value={cantidad} onChange={setCantidad} title="Cantidad" className="rounded-lg!" />
+          <div className="flex-1 min-w-0 relative">
             <input
               id="armador-desc"
           {...SIN_AUTOCOMPLETAR}

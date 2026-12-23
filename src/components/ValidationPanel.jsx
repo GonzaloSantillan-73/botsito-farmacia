@@ -9,6 +9,7 @@ import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
+import { CampoCantidad, PrecioConDescuento, hayDescuento } from './CamposProducto';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
 
@@ -734,7 +735,9 @@ export default function ValidationPanel({
                       onElegir={elegirProducto}
                     />
                   </div>
-                  <div className="col-span-6 @sm:col-span-4">
+                  <div className="col-span-12 flex gap-2">
+                  <div className="flex-1 min-w-0">
+                    {hayDescuento(newItemPrice, newItemDiscount) && <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">Precio original</span>}
                     <div className="relative">
                       <span className="absolute left-2 top-2 text-gray-500 text-sm">$</span>
                       <input
@@ -757,18 +760,11 @@ export default function ValidationPanel({
                       />
                     </div>
                   </div>
-                  <div className="col-span-6 @sm:col-span-3">
-                    <input
-                      type="number"
-                      min="1"
-                      placeholder="Cant." autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
-                      title="Cantidad"
-                      className="w-full text-sm p-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
-                      value={newItemQuantity}
-                      onChange={e => { setNewItemQuantity(e.target.value); }}
-                    />
+                  <PrecioConDescuento precio={newItemPrice} descuento={newItemDiscount} />
                   </div>
-                  <div className="col-span-8 @sm:col-span-3 relative">
+                  <div className="col-span-12 flex gap-2">
+                  <CampoCantidad value={newItemQuantity} onChange={setNewItemQuantity} title="Cantidad" />
+                  <div className="flex-1 min-w-0 relative">
                     <input
                       type="number"
                       min="0"
@@ -786,7 +782,7 @@ export default function ValidationPanel({
                     />
                     <span className="absolute right-2 top-2 text-gray-400 text-sm pointer-events-none">%</span>
                   </div>
-                  <div className="col-span-4 @sm:col-span-2">
+                  <div className="w-16 shrink-0">
                     <button
                       onClick={handleAddQuoteItem}
                       disabled={!newItemName || !newItemPrice}
@@ -794,6 +790,7 @@ export default function ValidationPanel({
                     >
                       <Plus size={18} />
                     </button>
+                  </div>
                   </div>
                   {promoVigente && (
                     <div className="col-span-12"><AvisoPromo promo={promoVigente} /></div>
