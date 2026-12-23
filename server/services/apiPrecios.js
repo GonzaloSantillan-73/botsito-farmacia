@@ -51,6 +51,14 @@ const consultar = async (ruta) => {
   });
 };
 
+// Buscador de productos del carrito: devuelve precio, promos y stock en vivo.
+export const buscarProductos = async (texto) => {
+  const q = String(texto ?? '').trim().slice(0, 80);
+  if (q.length < 3) return { resultados: [], hayMas: false };
+  const { resultados = [], hayMas = false } = await consultar(`/productos?q=${encodeURIComponent(q)}`);
+  return { resultados, hayMas };
+};
+
 // La API no tiene un listado de sucursales: la única forma de conocer un ID y
 // su nombre es mirar el detalle de stock de algún producto. Se consultan
 // productos de mucha rotación (los que están en más sucursales) hasta

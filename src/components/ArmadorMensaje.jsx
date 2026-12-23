@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ShoppingBag, Plus, Trash2, X, CornerDownLeft } from 'lucide-react';
+import BuscadorProducto from './BuscadorProducto';
 
 // Armador de mensajes: arma la lista de productos (nombre, precio, cantidad y
 // % de descuento) con el mismo formato que el cotizador, pero SIN encabezado,
@@ -74,11 +75,12 @@ export default function ArmadorMensaje({ productos, setProductos, onAgregarAlMen
       </div>
 
       <form onSubmit={agregarProducto} autoComplete="off" className="p-3 space-y-2 border-b border-gray-100 dark:border-gray-700">
-        <input
+        <BuscadorProducto
           id="armador-producto"
           {...SIN_AUTOCOMPLETAR}
           value={nombre}
-          onChange={(e) => { setNombre(e.target.value); }}
+          onChange={setNombre}
+          onElegir={(p) => { setNombre(p.nombre); setPrecio(String(p.precio)); }}
           placeholder="Medicamento / Producto"
           className={inputClase}
           autoFocus

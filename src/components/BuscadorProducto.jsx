@@ -1,0 +1,150 @@
+import React, { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { adminFetch } from '../lib/adminAuth';
+
+// Campo "Medicamento / Producto" con sugerencias en vivo desde Plex (ver
+// /api/productos/buscar). Elegir una es opcional: se puede seguir escribiendo
+// el nombre y el precio a mano, también si la búsqueda falla.
+//
+// La lista va en el flujo (no flotando) para que no la recorte el contenedor
+// del Armador de mensaje, que tiene overflow-hidden.
+
+const MINIMO_LETRAS = 3; // con menos, la API responde error sin buscar
+const ESPERA_MS = 400;
+
+const pesos = (n) => `$ ${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const textoStock = (stock) => {
+  const cajas = stock?.cajas || 0;
+  const sueltas = stock?.unidadesSueltas || 0;
+  if (!cajas && !sueltas) return 'Sin stock en sucursales';
+  const cantidad = `${cajas} ${cajas === 1 ? 'caja' : 'cajas'}${sueltas ? ` + ${sueltas} sueltas` : ''}`;
+  const n = stock.sucursalesConStock;
+  return `${cantidad} en ${n} ${n === 1 ? 'sucursal' : 'sucursales'}`;
+};
+
+const textoPromo = (promo) => {
+  const valor = promo.precioPromo != null ? pesos(promo.precioPromo) : promo.etiqueta;
+  const hasta = promo.vigenteHasta ? ` · hasta el ${promo.vigenteHasta.split('-').reverse().slice(0, 2).join('/')}` : '';
+  const condiciones = promo.condiciones?.length ? ` · ${promo.condiciones.join(' · ')}` : '';
+  return `Promo ${valor || promo.nombre}${condiciones}${hasta}`;
+};
+
+export default function BuscadorProducto({ value, onChange, onElegir, className, ...props }) {
+  // Sólo se busca mientras el usuario escribe: un nombre ya elegido (o que
+  // vino cargado de antes) no vuelve a abrir la lista.
+  const [abierto, setAbierto] = useState(false);
+  const [busqueda, setBusqueda] = useState({ texto: '', resultados: [], hayMas: false, error: '' });
+  const [marcado, setMarcado] = useState(-1);
+
+  const texto = value.trim().slice(0, 80);
+  const activo = abierto && texto.length >= MINIMO_LETRAS;
+  const buscando = activo && busqueda.texto !== texto;
+  const resultados = activo && !buscando ? busqueda.resultados : [];
+
+  useEffect(() => {
+    if (!activo) return undefined;
+    let vigente = true; // descarta respuestas de un texto que ya cambió
+    const espera = setTimeout(async () => {
+      let nueva = { texto, resultados: [], hayMas: false, error: '' };
+      try {
+        const res = await adminFetch(`/api/productos/buscar?q=${encodeURIComponent(texto)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        nueva = { ...nueva, resultados: data.resultados || [], hayMas: Boolean(data.hayMas) };
+      } catch (err) {
+        nueva.error = err.message || 'No se pudo buscar en Plex.';
+      }
+      if (!vigente) return;
+      setBusqueda(nueva);
+      setMarcado(-1);
+    }, ESPERA_MS);
+    return () => { vigente = false; clearTimeout(espera); };
+  }, [activo, texto]);
+
+  const elegir = (producto) => {
+    setAbierto(false);
+    onElegir(producto);
+  };
+
+  const alTeclear = (e) => {
+    if (e.key === 'Escape' && activo) {
+      e.preventDefault();
+      e.stopPropagation();
+      setAbierto(false);
+      return;
+    }
+    if (resultados.length === 0) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const paso = e.key === 'ArrowDown' ? 1 : -1;
+      const siguiente = marcado < 0 && paso < 0 ? resultados.length - 1 : (marcado + paso + resultados.length) % resultados.length;
+      setMarcado(siguiente);
+      e.currentTarget.parentElement.querySelectorAll('[role="option"]')[siguiente]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && resultados[marcado]) {
+      e.preventDefault(); // que no envíe el formulario: Enter acá sólo elige
+      elegir(resultados[marcado]);
+    }
+  };
+
+  return (
+    <div>
+      <div className="relative">
+        <input
+          type="text"
+          {...props}
+          autoComplete="off"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-form-type="other"
+          value={value}
+          onChange={(e) => { onChange(e.target.value); setAbierto(true); setMarcado(-1); }}
+          onKeyDown={alTeclear}
+          onBlur={() => setAbierto(false)}
+          role="combobox"
+          aria-expanded={activo}
+          aria-autocomplete="list"
+          className={className}
+        />
+        {buscando && <Loader2 size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-teal-600" />}
+      </div>
+
+      {activo && !buscando && (
+        // preventDefault: tocar la lista (o su barra) no le saca el foco al campo.
+        <div onMouseDown={(e) => e.preventDefault()} className="mt-1 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 overflow-hidden">
+          {busqueda.error ? (
+            <p className="px-2.5 py-2 text-xs text-rose-600 dark:text-rose-400">{busqueda.error} Podés cargarlo a mano.</p>
+          ) : resultados.length === 0 ? (
+            <p className="px-2.5 py-2 text-xs text-gray-500 dark:text-gray-400">No hay productos con ese nombre.</p>
+          ) : (
+            <ul role="listbox" className="max-h-60 overflow-y-auto scrollbar-thin divide-y divide-gray-100 dark:divide-gray-800">
+              {resultados.map((p, i) => (
+                <li
+                  key={p.id}
+                  role="option"
+                  aria-selected={i === marcado}
+                  onClick={() => elegir(p)}
+                  className={`px-2.5 py-2 cursor-pointer hover:bg-teal-50 dark:hover:bg-teal-950 ${i === marcado ? 'bg-teal-50 dark:bg-teal-950' : ''}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-semibold text-gray-800 dark:text-gray-100">{p.nombre}</span>
+                    <span className="text-xs font-bold text-teal-700 dark:text-teal-400 whitespace-nowrap tabular-nums">{pesos(p.precio)}</span>
+                  </div>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                    {[p.laboratorio, textoStock(p.stock)].filter(Boolean).join(' · ')}
+                  </p>
+                  {p.promociones?.map((promo, j) => (
+                    <p key={j} className="text-[11px] text-amber-700 dark:text-amber-400">{textoPromo(promo)}</p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!busqueda.error && busqueda.hayMas && (
+            <p className="px-2.5 py-1.5 text-[11px] text-gray-400 border-t border-gray-100 dark:border-gray-800">Hay más resultados: escribí algo más para afinar.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

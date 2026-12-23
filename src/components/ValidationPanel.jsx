@@ -9,6 +9,7 @@ import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
+import BuscadorProducto from './BuscadorProducto';
 
 // Estados en los que la conversación ya está cerrada (mismo criterio que en ChatArea/Sidebar).
 const ESTADOS_CERRADOS = ['finalizada', 'resolved', 'rejected'];
@@ -693,12 +694,12 @@ export default function ValidationPanel({
                 {/* Formulario para agregar item */}
                 <div className="grid grid-cols-12 gap-2">
                   <div className="col-span-12 relative">
-                    <input
-                      type="text"
-                      placeholder="Medicamento / Producto" autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
+                    <BuscadorProducto
+                      placeholder="Medicamento / Producto"
                       className="w-full text-sm p-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
                       value={newItemName}
-                      onChange={e => { setNewItemName(e.target.value); }}
+                      onChange={setNewItemName}
+                      onElegir={p => { setNewItemName(p.nombre); setNewItemPrice(String(p.precio)); }}
                     />
                   </div>
                   <div className="col-span-6 @sm:col-span-4">

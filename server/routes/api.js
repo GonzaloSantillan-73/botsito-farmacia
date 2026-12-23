@@ -20,6 +20,7 @@ import { resolverNombresPorTelefono } from '../services/clientes.js';
 import { extraerCoordenadasDeUrl } from '../services/mapsLocation.js';
 import { extraerLinkReceta } from '../services/linkReceta.js';
 import { requireAuth, requireAdminRole, blockAdminRole } from './adminAuth.js';
+import { buscarProductos } from '../services/apiPrecios.js';
 
 const router = express.Router();
 
@@ -474,6 +475,16 @@ router.post('/conversations/:id/derivar', requireAuth, blockAdminRole, async (re
 // /api/admin/staff/sucursales, que es admin-only y trae de más (credenciales,
 // horario completo). Acá sólo interesa con qué sucursales se puede derivar
 // AHORA MISMO, por eso incluye `abierta_ahora` ya calculado.
+// Sugerencias del campo "Medicamento / Producto" (sólo consulta, ver apiPrecios.js).
+router.get('/productos/buscar', requireAuth, async (req, res) => {
+  try {
+    res.json(await buscarProductos(req.query.q));
+  } catch (error) {
+    console.error('[API] Error buscando productos:', error.message);
+    res.status(502).json({ error: error.message });
+  }
+});
+
 router.get('/sucursales', requireAuth, async (req, res) => {
   console.log('🔍 [DEBUG-ROUTES-API] Entrada a GET /sucursales:', {
     method: req.method,
