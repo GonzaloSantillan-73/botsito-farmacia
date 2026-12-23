@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-23-precio-plex-fijo',
+    fecha: '2026-12-23',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'El precio de Plex no se modifica',
+    detalle: [
+      'Cuando elegís un producto de la lista, su *precio queda bloqueado*. Los productos que cargás a mano se siguen editando como siempre.'
+    ]
+  },
+  {
     id: '2026-12-23-promo-automatica',
     fecha: '2026-12-23',
     tipo: 'mejora',

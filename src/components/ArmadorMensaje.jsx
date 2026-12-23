@@ -34,11 +34,14 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const [cantidad, setCantidad] = useState('1');
   const [descuento, setDescuento] = useState('0');
   const [promo, setPromo] = useState(null);
+  const [nombreDePlex, setNombreDePlex] = useState(null);
 
   const precioNum = parseFloat(precio);
   const cantidadNum = parseInt(cantidad, 10);
   const descuentoNum = Math.min(100, Math.max(0, parseFloat(descuento) || 0));
   const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0;
+  // El precio de un producto elegido de la lista es el de Plex: no se edita.
+  const precioFijo = nombreDePlex !== null && nombre === nombreDePlex;
   // Deja de ser "la promo" si el operador cambia el descuento a mano.
   const promoVigente = promo && descuentoNum === promo.pct ? promo : null;
 
@@ -48,10 +51,14 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
     setPrecio(String(p.precio));
     setDescuento(String(mejor?.pct ?? 0));
     setPromo(mejor);
+    setNombreDePlex(p.nombre);
   };
 
   const escribirNombre = (valor) => {
     setNombre(valor);
+    // Al cambiar el nombre ya no es ese producto: se va también su precio.
+    if (precioFijo) setPrecio('');
+    setNombreDePlex(null);
     // Otro producto: la promo del anterior no corresponde.
     if (promoVigente) setDescuento('0');
     setPromo(null);
@@ -98,7 +105,9 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
               value={precio}
               onChange={(e) => { setPrecio(e.target.value); }}
               placeholder="Precio"
-              className={`${inputClase} pl-6`}
+              readOnly={precioFijo}
+              title={precioFijo ? 'Precio de Plex: no se puede modificar' : undefined}
+              className={`${inputClase} pl-6 ${precioFijo ? 'bg-gray-100! dark:bg-gray-800! cursor-not-allowed' : ''}`}
             />
           </div>
           <input

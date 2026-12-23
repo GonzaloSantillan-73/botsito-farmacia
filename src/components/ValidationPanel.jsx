@@ -146,6 +146,9 @@ export default function ValidationPanel({
   const [newItemQuantity, setNewItemQuantity] = useState('1');
   const [newItemDiscount, setNewItemDiscount] = useState('0');
   const [newItemPromo, setNewItemPromo] = useState(null);
+  const [nombreDePlex, setNombreDePlex] = useState(null);
+  // El precio de un producto elegido de la lista es el de Plex: no se edita.
+  const precioFijo = nombreDePlex !== null && newItemName === nombreDePlex;
   // Deja de ser "la promo" si el operador cambia el descuento a mano.
   const promoVigente = newItemPromo && parseFloat(newItemDiscount) === newItemPromo.pct ? newItemPromo : null;
 
@@ -155,10 +158,14 @@ export default function ValidationPanel({
     setNewItemPrice(String(p.precio));
     setNewItemDiscount(String(mejor?.pct ?? 0));
     setNewItemPromo(mejor);
+    setNombreDePlex(p.nombre);
   };
 
   const escribirNombre = (valor) => {
     setNewItemName(valor);
+    // Al cambiar el nombre ya no es ese producto: se va también su precio.
+    if (precioFijo) setNewItemPrice('');
+    setNombreDePlex(null);
     // Otro producto: la promo del anterior no corresponde.
     if (promoVigente) setNewItemDiscount('0');
     setNewItemPromo(null);
@@ -731,7 +738,9 @@ export default function ValidationPanel({
                         type="number"
                         min="0"
                         placeholder="Precio" autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
-                        className="w-full text-sm pl-6 p-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
+                        className={`w-full text-sm pl-6 p-2 border border-gray-300 dark:border-gray-600 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none ${precioFijo ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : 'dark:bg-gray-900'}`}
+                        readOnly={precioFijo}
+                        title={precioFijo ? 'Precio de Plex: no se puede modificar' : undefined}
                         value={newItemPrice}
                         onKeyDown={e => { if (['-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); }}
                         onChange={e => {
