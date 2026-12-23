@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Loader2, CheckCircle2, XCircle, MessageSquare } from 'lucide-react';
+import { X, Loader2, CheckCircle2, MessageSquare } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { alertDialog } from '../lib/dialogService';
 
@@ -136,21 +136,6 @@ export default function CloseChatModal({
                 />
               </div>
             )}
-
-            <label className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selectedStatus === 'no_concretada' ? 'border-rose-500 bg-rose-50 dark:bg-rose-950' : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}`}>
-              <input
-                type="radio"
-                name="sale_status"
-                value="no_concretada"
-                checked={selectedStatus === 'no_concretada'}
-                onChange={(e) => { setSelectedStatus(e.target.value); }}
-                className="w-4 h-4 text-rose-600 focus:ring-rose-500"
-              />
-              <div className="flex items-center gap-2">
-                <XCircle size={18} className={selectedStatus === 'no_concretada' ? 'text-rose-600 dark:text-rose-400' : 'text-gray-400'} />
-                <span className={`font-medium ${selectedStatus === 'no_concretada' ? 'text-rose-800 dark:text-rose-400' : 'text-gray-700 dark:text-gray-300'}`}>Venta No Concretada</span>
-              </div>
-            </label>
 
             <label className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selectedStatus === 'otra' ? 'border-amber-500 bg-amber-50 dark:bg-amber-950' : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'}`}>
               <input

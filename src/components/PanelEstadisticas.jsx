@@ -530,7 +530,7 @@ export default function PanelEstadisticas() {
               toda consulta pasa a la cola, así que no resuelve nada solo. */}
           <div className="grid lg:grid-cols-2 gap-4">
             {negocio && (
-              <Seccion titulo="Resultado de las consultas" descripcion='Lo que marca el vendedor al finalizar: "Venta Concretada", "Venta No Concretada" u "Otra razón".'>
+              <Seccion titulo="Resultado de las consultas" descripcion='Lo que marca el vendedor al finalizar: "Venta Concretada" u "Otra razón".'>
                 {negocio.conversion.totalGestionadas === 0 ? (
                   <p className="text-xs text-gray-400 dark:text-gray-500">Todavía no se marcó ningún resultado en este período.</p>
                 ) : (
@@ -544,6 +544,7 @@ export default function PanelEstadisticas() {
                     ]}
                   />
                 )}
+                <p className="text-xs text-gray-400 dark:text-gray-500">"Venta No Concretada" ya no se puede marcar al finalizar: "No concretadas" solo cuenta las consultas marcadas antes de quitar la opción.</p>
                 {negocio.conversion.totalGestionadas > 0 && (
                   <div className="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-800 text-sm">
                     <span className="font-semibold text-gray-700 dark:text-gray-200">Total de consultas con resultado</span>
