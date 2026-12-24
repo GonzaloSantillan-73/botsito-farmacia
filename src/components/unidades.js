@@ -1,0 +1,23 @@
+// Cantidad en cajas o en unidades sueltas. En la farmacia un punto adelante
+// significa unidades: "1" es una caja, ".1" (o "0.1") es 1 unidad.
+
+export const limpiarCantidad = (texto) => {
+  const t = texto.replace(/,/g, '.').replace(/[^\d.]/g, '');
+  if (/^0?\./.test(t)) return `.${t.replace(/^0?\./, '').replace(/\./g, '').slice(0, 3)}`;
+  // "1.5" no es ni cajas ni unidades: se deja a la vista (no se puede agregar)
+  // en vez de borrar el punto y convertirlo en 15.
+  return t.slice(0, 5);
+};
+
+export const leerCantidad = (texto) => {
+  const unidad = texto.startsWith('.');
+  const numero = unidad ? texto.slice(1) : texto;
+  return { cantidad: /^\d{1,3}$/.test(numero) ? Number(numero) : 0, unidad };
+};
+
+export const textoCantidad = (cantidad, unidad) => (unidad ? `${cantidad} u` : String(cantidad));
+
+// Ítems del carrito: la unidad suelta tiene su propio precio (el de Plex, con
+// el recargo por fraccionar) y las promos son sólo por caja.
+export const precioDe = (item) => (item.unidad ? item.unitPrice : item.price);
+export const descuentoDe = (item) => (item.unidad && item.promo !== undefined ? 0 : item.discount);

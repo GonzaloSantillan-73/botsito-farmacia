@@ -79,13 +79,13 @@ export default function OrderHistoryPanel({ clientPhone, clientName, onClose }) 
                     {(pedido.items || []).map((item, i) => (
                       <div key={i} className="flex justify-between items-center text-sm gap-3">
                         <span className="text-gray-700 dark:text-gray-300 truncate">
-                          {item.nombre} <span className="text-gray-400 dark:text-gray-500">x{item.cantidad}</span>
+                          {item.nombre} <span className="text-gray-400 dark:text-gray-500">x{item.cantidad}{item.unidad ? ' u' : ''}</span>
                           {item.descuento_pct > 0 && (
                             <span className="text-emerald-600 dark:text-emerald-400 text-xs ml-1">(-{Math.round(item.descuento_pct * 100) / 100}%)</span>
                           )}
                         </span>
                         <span className="font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                          {formatMoney(item.precio_unitario)} c/u · {formatMoney(item.total_item)}
+                          {formatMoney(item.precio_unitario)} {item.unidad ? 'por unidad' : 'c/u'} · {formatMoney(item.total_item)}
                         </span>
                       </div>
                     ))}

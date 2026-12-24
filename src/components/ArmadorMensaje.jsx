@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ShoppingBag, X, CornerDownLeft } from 'lucide-react';
-import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento } from './CamposProducto';
+import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, AvisoUnidades } from './CamposProducto';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
+import { leerCantidad, textoCantidad } from './unidades';
 
 // Armador de mensajes: arma UN producto (nombre, precio, cantidad y % de
 // descuento) con el mismo formato que el cotizador, pero SIN encabezado, envío
@@ -13,8 +14,8 @@ export const formatearProductoParaMensaje = (p) => {
   const bruto = p.precio * p.cantidad;
   const descuento = bruto * (p.descuento / 100);
   const lineas = [
-    `- ${p.nombre} (x${p.cantidad}):`,
-    `  Precio unitario: $${p.precio.toFixed(2)}`
+    `- ${p.nombre} (x${textoCantidad(p.cantidad, p.unidad)}):`,
+    `  Precio ${p.unidad ? 'por unidad' : 'unitario'}: $${p.precio.toFixed(2)}`
   ];
   const pct = p.descuento > 0 ? ` (-${redondearPct(p.descuento)}%)` : '';
   lineas.push(`  Total: $${(bruto - descuento).toFixed(2)}${pct}`);
@@ -35,15 +36,19 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const [descuento, setDescuento] = useState('0');
   const [promo, setPromo] = useState(null);
   const [nombreDePlex, setNombreDePlex] = useState(null);
+  const [precioUnidadPlex, setPrecioUnidadPlex] = useState(null);
 
   const precioNum = parseFloat(precio);
-  const cantidadNum = parseFloat(cantidad);
+  const { cantidad: cantidadNum, unidad } = leerCantidad(cantidad);
   const descuentoNum = Math.min(100, Math.max(0, parseFloat(descuento) || 0));
-  const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0;
   // El precio de un producto elegido de la lista es el de Plex: no se edita.
   const precioFijo = nombreDePlex !== null && nombre === nombreDePlex;
   // Deja de ser "la promo" si el operador cambia el descuento a mano.
   const promoVigente = promo && descuentoNum === promo.pct ? promo : null;
+  const precioUnidad = precioFijo ? precioUnidadPlex : null;
+  // Las promos son por caja: a las unidades sueltas no se les aplican.
+  const descuentoFinal = unidad && promoVigente ? 0 : descuentoNum;
+  const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0 && (!unidad || precioUnidad > 0);
 
   const elegirProducto = (p) => {
     const mejor = mejorPromo(p);
@@ -52,6 +57,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
     setDescuento(String(mejor?.pct ?? 0));
     setPromo(mejor);
     setNombreDePlex(p.nombre);
+    setPrecioUnidadPlex(p.precioUnidad);
   };
 
   const escribirNombre = (valor) => {
@@ -67,7 +73,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const agregarAlMensaje = (e) => {
     e.preventDefault();
     if (!puedeAgregar) return;
-    onAgregarAlMensaje({ nombre: nombre.trim(), precio: precioNum, cantidad: cantidadNum, descuento: descuentoNum });
+    onAgregarAlMensaje({ nombre: nombre.trim(), precio: unidad ? precioUnidad : precioNum, cantidad: cantidadNum, unidad, descuento: descuentoFinal });
   };
 
   return (
@@ -113,13 +119,15 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
             />
           </div>
           </div>
-          <PrecioConDescuento precio={precio} descuento={descuento} />
+          {!unidad && <PrecioConDescuento precio={precio} descuento={descuento} />}
         </div>
         <div className="flex gap-2">
           <CampoCantidad id="armador-cant" value={cantidad} onChange={setCantidad} title="Cantidad" className="rounded-lg!" />
           <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} value={descuento} onChange={(e) => setDescuento(e.target.value)} title="% de descuento" className="rounded-lg!" />
         </div>
-        <AvisoPromo promo={promoVigente} />
+        {unidad
+          ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} />
+          : <AvisoPromo promo={promoVigente} />}
         <button
           type="submit"
           disabled={!puedeAgregar}

@@ -11,14 +11,15 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
-    id: '2026-12-24-cantidad-con-decimales',
+    id: '2026-12-24-venta-por-unidad',
     fecha: '2026-12-24',
-    tipo: 'mejora',
+    tipo: 'nuevo',
     para: 'todos',
-    titulo: 'Cantidades con decimales: vender parte de una caja',
+    titulo: 'Venta por unidad: punto adelante de la cantidad',
     detalle: [
-      'En el *Carrito* y el *Armador de mensaje* la cantidad ahora admite decimales, con punto o coma.',
-      'La cantidad es la parte de la caja: en una caja de 30, *0.5* son 15 comprimidos y *0.167* son 5.'
+      'En el *Carrito* y el *Armador de mensaje*, *1* es una caja y *.1* es 1 unidad (se muestra *1 u*).',
+      'Se cobra el *precio por unidad de Plex*, con el recargo incluido. Las promos son sólo por caja.',
+      'Funciona con productos elegidos de la lista que Plex permita dividir.'
     ]
   },
   {

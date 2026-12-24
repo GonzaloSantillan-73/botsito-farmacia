@@ -9,7 +9,8 @@ import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
-import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS, CantidadItem } from './CamposProducto';
+import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS, CantidadItem, AvisoUnidades } from './CamposProducto';
+import { leerCantidad, textoCantidad, precioDe, descuentoDe } from './unidades';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
 import { tablaCotizacion } from './tablaCotizacion';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
@@ -168,6 +169,7 @@ export default function ValidationPanel({
   const [newItemDiscount, setNewItemDiscount] = useState('0');
   const [newItemPromo, setNewItemPromo] = useState(null);
   const [nombreDePlex, setNombreDePlex] = useState(null);
+  const [precioUnidadPlex, setPrecioUnidadPlex] = useState(null);
   // El precio de un producto elegido de la lista es el de Plex: no se edita.
   const precioFijo = nombreDePlex !== null && newItemName === nombreDePlex;
   // Con la tilde OB.SOC el descuento es de obra social, no la promo.
@@ -175,6 +177,10 @@ export default function ValidationPanel({
   // El descuento de una promo sólo se puede cambiar tildando OB.SOC.
   const descuentoFijo = newItemPromo !== null && !esObraSocial;
   const promoVigente = descuentoFijo ? newItemPromo : null;
+  const precioUnidad = precioFijo ? precioUnidadPlex : null;
+  // Campo vacío = 1 caja.
+  const nueva = leerCantidad(newItemQuantity || '1');
+  const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || precioUnidad > 0);
 
   const cambiarObraSocial = (tildado) => {
     setEsObraSocial(tildado);
@@ -190,6 +196,7 @@ export default function ValidationPanel({
     setNewItemPromo(mejor);
     setEsObraSocial(false);
     setNombreDePlex(p.nombre);
+    setPrecioUnidadPlex(p.precioUnidad);
   };
 
   const escribirNombre = (valor) => {
@@ -219,12 +226,14 @@ export default function ValidationPanel({
   };
 
   const handleAddQuoteItem = () => {
-    if (!newItemName.trim() || !newItemPrice) return;
+    if (!puedeAgregar) return;
     setQuoteItems([...quoteItems, {
       id: crypto.randomUUID(),
       name: newItemName,
       price: parseFloat(newItemPrice),
-      quantity: parseFloat(newItemQuantity) > 0 ? parseFloat(newItemQuantity) : 1,
+      quantity: nueva.cantidad,
+      unidad: nueva.unidad,
+      unitPrice: precioUnidad,
       discount: Math.min(100, Math.max(0, parseFloat(newItemDiscount) || 0)),
       ...(promoVigente && { promo: promoVigente.texto }),
       ...(esObraSocial && parseFloat(newItemDiscount) > 0 && { obraSocial: true })
@@ -241,9 +250,9 @@ export default function ValidationPanel({
     setQuoteItems(quoteItems.filter(item => item.id !== id));
   };
 
-  const handleQuoteItemQuantityChange = (id, quantity) => {
+  const handleQuoteItemQuantityChange = (id, { cantidad, unidad }) => {
     setQuoteItems(quoteItems.map(item =>
-      item.id === id ? { ...item, quantity } : item
+      item.id === id ? { ...item, quantity: cantidad, unidad } : item
     ));
   };
 
@@ -307,8 +316,8 @@ export default function ValidationPanel({
     resetCotizacion();
   };
 
-  const subtotal = quoteItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const totalDiscount = quoteItems.reduce((acc, item) => acc + (item.price * item.quantity * (item.discount / 100)), 0);
+  const subtotal = quoteItems.reduce((acc, item) => acc + (precioDe(item) * item.quantity), 0);
+  const totalDiscount = quoteItems.reduce((acc, item) => acc + (precioDe(item) * item.quantity * (descuentoDe(item) / 100)), 0);
   const totalItems = subtotal - totalDiscount;
   const envioGratis = totalItems >= FREE_SHIPPING_THRESHOLD;
   const finalShippingCost = envioGratis ? 0 : (parseFloat(shippingCost) || 0);
@@ -331,15 +340,16 @@ export default function ValidationPanel({
 
     const itemsParaGuardar = quoteItems.map(item => ({
       nombre: item.name,
-      precio_unitario: item.price,
+      precio_unitario: precioDe(item),
       cantidad: item.quantity,
-      descuento_pct: item.discount,
-      total_item: item.price * item.quantity * (1 - item.discount / 100)
+      ...(item.unidad && { unidad: true }),
+      descuento_pct: descuentoDe(item),
+      total_item: precioDe(item) * item.quantity * (1 - descuentoDe(item) / 100)
     }));
 
     message += tablaCotizacion({
       columnaDescuento: quoteItems.some(item => item.obraSocial) ? 'DESC/COB' : 'DESC',
-      items: itemsParaGuardar.map(p => ({ nombre: p.nombre, precio: p.precio_unitario, cantidad: p.cantidad, pct: redondearPct(p.descuento_pct), total: p.total_item })),
+      items: itemsParaGuardar.map(p => ({ nombre: p.nombre, precio: p.precio_unitario, cantidad: textoCantidad(p.cantidad, p.unidad), pct: redondearPct(p.descuento_pct), total: p.total_item })),
       subtotal,
       descuento: totalDiscount,
       envio: envioGratis ? 'GRATIS' : (finalShippingCost > 0 ? `$${finalShippingCost.toFixed(2)}` : null),
@@ -380,13 +390,14 @@ export default function ValidationPanel({
   const handlePagoConfirmado = async () => {
     if (quoteItems.length > 0) {
       const items = quoteItems.map(item => {
-        const itemDiscount = item.price * item.quantity * (item.discount / 100);
+        const itemDiscount = precioDe(item) * item.quantity * (descuentoDe(item) / 100);
         return {
           nombre: item.name,
-          precio_unitario: item.price,
+          precio_unitario: precioDe(item),
           cantidad: item.quantity,
-          descuento_pct: item.discount,
-          subtotal: (item.price * item.quantity) - itemDiscount
+          ...(item.unidad && { unidad: true }),
+          descuento_pct: descuentoDe(item),
+          subtotal: (precioDe(item) * item.quantity) - itemDiscount
         };
       });
 
@@ -781,7 +792,7 @@ export default function ValidationPanel({
                       />
                     </div>
                   </div>
-                  <PrecioConDescuento precio={newItemPrice} descuento={newItemDiscount} />
+                  {!nueva.unidad && <PrecioConDescuento precio={newItemPrice} descuento={newItemDiscount} />}
                   </div>
                   <div className="flex gap-2">
                   <CampoCantidad value={newItemQuantity} onChange={setNewItemQuantity} title="Cantidad" />
@@ -804,7 +815,7 @@ export default function ValidationPanel({
                   <div className="w-11 shrink-0">
                     <button
                       onClick={handleAddQuoteItem}
-                      disabled={!newItemName || !newItemPrice}
+                      disabled={!puedeAgregar}
                       className="w-full h-full flex items-center justify-center bg-teal-100 hover:bg-teal-200 text-teal-700 rounded transition-colors disabled:opacity-50"
                     >
                       <Plus size={18} />
@@ -812,7 +823,9 @@ export default function ValidationPanel({
                   </div>
                   </div>
                   </div>
-                  {promoVigente && (
+                  {nueva.unidad ? (
+                    <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={promoVigente ? 0 : parseFloat(newItemDiscount) || 0} /></div>
+                  ) : promoVigente && (
                     <div className="col-span-12"><AvisoPromo promo={promoVigente} /></div>
                   )}
                 </div>
@@ -826,11 +839,11 @@ export default function ValidationPanel({
                         {/* El nombre puede cortarse; los números no: si no
                             entran al lado, bajan de renglón. */}
                         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                          <span className="text-xs text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} c/u{item.discount > 0 ? ` - ${redondearPct(item.discount)}% ${item.obraSocial ? 'desc/cob' : item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">${precioDe(item).toFixed(2)} {item.unidad ? 'por unidad' : 'c/u'}{descuentoDe(item) > 0 ? ` - ${redondearPct(descuentoDe(item))}% ${item.obraSocial ? 'desc/cob' : item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
                           <div className="flex items-center gap-2 ml-auto">
-                            <CantidadItem valor={item.quantity} onCambiar={n => handleQuoteItemQuantityChange(item.id, n)} />
+                            <CantidadItem cantidad={item.quantity} unidad={item.unidad} permiteUnidad={item.unitPrice > 0} onCambiar={n => handleQuoteItemQuantityChange(item.id, n)} />
                             <span className="font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                              ${((item.price * item.quantity) - (item.price * item.quantity * item.discount / 100)).toFixed(2)}
+                              ${(precioDe(item) * item.quantity * (1 - descuentoDe(item) / 100)).toFixed(2)}
                             </span>
                             <button onClick={() => handleRemoveQuoteItem(item.id)} className="text-red-400 hover:text-red-600 transition-colors">
                               <Trash2 size={16} />
