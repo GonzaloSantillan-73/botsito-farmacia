@@ -184,7 +184,7 @@ export default function ValidationPanel({
   // El % que se va a aplicar: con promo, el de caja o el de la unidad.
   const descuentoNuevo = !promoVigente ? parseFloat(newItemDiscount) || 0
     : nueva.unidad ? promoUnidadPlex?.pct ?? 0 : promoVigente.pct;
-  const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || precioUnidad > 0);
+  const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || (precioUnidad > 0 && !esObraSocial));
 
   const cambiarObraSocial = (tildado) => {
     setEsObraSocial(tildado);
@@ -239,6 +239,7 @@ export default function ValidationPanel({
       quantity: nueva.cantidad,
       unidad: nueva.unidad,
       unitPrice: precioUnidad,
+      ...(esObraSocial && { soloCaja: true }),
       discount: Math.min(100, Math.max(0, parseFloat(newItemDiscount) || 0)),
       ...(promoVigente && { promo: promoVigente.texto, promoUnidad: promoUnidadPlex }),
       ...(esObraSocial && parseFloat(newItemDiscount) > 0 && { obraSocial: true })
@@ -829,7 +830,7 @@ export default function ValidationPanel({
                   </div>
                   </div>
                   {nueva.unidad ? (
-                    <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={descuentoNuevo} promo={promoVigente} promoUnidad={promoUnidadPlex} /></div>
+                    <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={descuentoNuevo} promo={promoVigente} promoUnidad={promoUnidadPlex} obraSocial={esObraSocial} /></div>
                   ) : promoVigente && (
                     <div className="col-span-12"><AvisoPromo promo={promoVigente} /></div>
                   )}
@@ -846,7 +847,7 @@ export default function ValidationPanel({
                         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                           <span className="text-xs text-gray-500 dark:text-gray-400">${precioDe(item).toFixed(2)} {item.unidad ? 'por unidad' : 'c/u'}{descuentoDe(item) > 0 ? ` - ${redondearPct(descuentoDe(item))}% ${item.obraSocial ? 'desc/cob' : item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
                           <div className="flex items-center gap-2 ml-auto">
-                            <CantidadItem cantidad={item.quantity} unidad={item.unidad} permiteUnidad={item.unitPrice > 0} onCambiar={n => handleQuoteItemQuantityChange(item.id, n)} />
+                            <CantidadItem cantidad={item.quantity} unidad={item.unidad} permiteUnidad={item.unitPrice > 0 && !item.soloCaja && !item.obraSocial} onCambiar={n => handleQuoteItemQuantityChange(item.id, n)} />
                             <span className="font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
                               ${(precioDe(item) * item.quantity * (1 - descuentoDe(item) / 100)).toFixed(2)}
                             </span>

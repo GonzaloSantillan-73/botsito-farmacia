@@ -32,7 +32,7 @@ export function CantidadItem({ cantidad, unidad, permiteUnidad, onCambiar }) {
     <input
       type="text"
       inputMode="decimal"
-      title={permiteUnidad ? AYUDA_CANTIDAD : 'Cantidad de cajas (no se vende por unidad)'}
+      title={permiteUnidad ? AYUDA_CANTIDAD : 'Cantidad de cajas (sin venta por unidad)'}
       autoComplete="off"
       className="w-14 text-sm text-center p-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
       {...visible}
@@ -72,7 +72,10 @@ export function CampoCantidad({ value, onChange, className = '', ...props }) {
 
 // Debajo de los campos, cuando se cargan unidades: cuánto sale o por qué no se puede.
 // `promo`: hay una promo de caja puesta; `promoUnidad`: la que corre por unidad.
-export function AvisoUnidades({ cantidad, precioUnidad, descuento = 0, promo, promoUnidad }) {
+export function AvisoUnidades({ cantidad, precioUnidad, descuento = 0, promo, promoUnidad, obraSocial }) {
+  if (obraSocial) {
+    return <p className="text-[11px] text-rose-600 dark:text-rose-400">Con obra social sólo se venden cajas (sin el punto).</p>;
+  }
   if (!(precioUnidad > 0)) {
     return <p className="text-[11px] text-rose-600 dark:text-rose-400">Este producto no se puede vender por unidad: cargá cajas (sin el punto).</p>;
   }
