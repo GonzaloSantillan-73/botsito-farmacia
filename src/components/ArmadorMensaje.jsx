@@ -16,9 +16,8 @@ export const formatearProductoParaMensaje = (p) => {
     `- ${p.nombre} (x${p.cantidad}):`,
     `  Precio unitario: $${p.precio.toFixed(2)}`
   ];
-  if (p.descuento > 0) lineas.push(`  ${p.promo === undefined ? 'Desc.' : 'Promo'} (${redondearPct(p.descuento)}%): -$${descuento.toFixed(2)}`);
-  if (p.promo) lineas.push(`  _${p.promo}_`);
-  lineas.push(`  Total: $${(bruto - descuento).toFixed(2)}`);
+  const pct = p.descuento > 0 ? ` (-${redondearPct(p.descuento)}%)` : '';
+  lineas.push(`  Total: $${(bruto - descuento).toFixed(2)}${pct}`);
   return lineas.join('\n');
 };
 
@@ -68,7 +67,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const agregarAlMensaje = (e) => {
     e.preventDefault();
     if (!puedeAgregar) return;
-    onAgregarAlMensaje({ nombre: nombre.trim(), precio: precioNum, cantidad: cantidadNum, descuento: descuentoNum, promo: promoVigente?.texto });
+    onAgregarAlMensaje({ nombre: nombre.trim(), precio: precioNum, cantidad: cantidadNum, descuento: descuentoNum });
   };
 
   return (

@@ -318,12 +318,8 @@ export default function ValidationPanel({
       const itemFinal = (item.price * item.quantity) - itemDiscount;
       message += `- ${item.name} (x${item.quantity}):\n`;
       message += `  Precio unitario: $${item.price.toFixed(2)}\n`;
-      if (item.discount > 0) {
-        // Una promo no es un descuento de obra social (y suele excluirla).
-        message += `  ${item.promo === undefined ? 'Desc. OS' : 'Promo'} (${redondearPct(item.discount)}%): -$${itemDiscount.toFixed(2)}\n`;
-        if (item.promo) message += `  _${item.promo}_\n`;
-      }
-      message += `  Total: $${itemFinal.toFixed(2)}\n\n`;
+      const pct = item.discount > 0 ? ` (-${redondearPct(item.discount)}%)` : '';
+      message += `  Total: $${itemFinal.toFixed(2)}${pct}\n\n`;
       itemsParaGuardar.push({
         nombre: item.name,
         precio_unitario: item.price,
