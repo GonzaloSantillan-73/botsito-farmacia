@@ -11,7 +11,7 @@
 -- Se puede correr más de una vez sin romper nada.
 --
 -- Queda creado:
---   * 13 tablas que usa el sistema + checks, índices y claves foráneas.
+--   * 14 tablas que usa el sistema + checks, índices y claves foráneas.
 --   * Triggers del registro de mensajes enviados (Métricas).
 --   * Seguridad: igual que producción después de
 --     seguridad_solo_usuarios_logueados.sql (sólo backend y panel logueado).
@@ -386,8 +386,30 @@ WHERE NOT EXISTS (
 );
 
 
+-- Bloqueo de inicio de sesión (login_bloqueos.sql) -------------------------
+
+-- Intentos fallidos de inicio de sesión y bloqueos vigentes (ver
+-- server/services/bloqueoLogin.js). La clave es "usuario|IP".
+CREATE TABLE IF NOT EXISTS public.login_bloqueos (
+    clave TEXT PRIMARY KEY,
+    fallos INTEGER NOT NULL DEFAULT 0,
+    bloqueos INTEGER NOT NULL DEFAULT 0,
+    bloqueado_hasta TIMESTAMPTZ,
+    ultimo_fallo TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Sin políticas a propósito: sólo la ve el backend (service_role). Si el
+-- navegador pudiera tocarla, cualquiera podría borrar su propio bloqueo.
+ALTER TABLE public.login_bloqueos ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.login_bloqueos FROM anon, authenticated;
+GRANT ALL ON public.login_bloqueos TO service_role;
+
+-- Para destrabar a alguien a mano:
+--   DELETE FROM public.login_bloqueos WHERE clave LIKE 'nombredeusuario|%';
+
+
 -- 8. CONTROL -----------------------------------------------------------------
--- Tiene que devolver 13 filas, una por tabla, todas con rls = true.
+-- Tiene que devolver 14 filas, una por tabla, todas con rls = true.
 SELECT tablename, rowsecurity AS rls
 FROM pg_tables
 WHERE schemaname = 'public'

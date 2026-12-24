@@ -1,7 +1,14 @@
 import express from 'express';
 import { verificarCredenciales, generarToken, generarTokenSupabase, verificarToken, actualizarCredenciales, actualizarTema } from '../services/adminAuth.js';
+import { claveDeBloqueo, ipDelCliente, enOrden, tiempoRestante, registrarFallo, limpiarFallos } from '../services/bloqueoLogin.js';
 
 const router = express.Router();
+
+const responderBloqueado = (res, ms) => {
+  const minutos = Math.ceil(ms / 60000);
+  res.set('Retry-After', String(Math.ceil(ms / 1000)));
+  return res.status(429).json({ error: `Demasiados intentos fallidos. Probá de nuevo en ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'}.` });
+};
 
 router.post('/login', async (req, res) => {
   console.log('🔍 [DEBUG-ROUTES-ADMINAUTH] POST /login - req.method:', req.method, '| req.originalUrl:', req.originalUrl, '| req.path:', req.path);
@@ -22,15 +29,26 @@ router.post('/login', async (req, res) => {
     return res.status(400).json(responseBody400);
   }
 
+  const clave = claveDeBloqueo(username, ipDelCliente(req));
+
+  // Todo el intento va en orden por clave (ver enOrden en bloqueoLogin.js).
+  await enOrden(clave, async () => {
   try {
+    const restante = await tiempoRestante(clave);
+    if (restante > 0) return responderBloqueado(res, restante);
+
     console.log('🔍 [DEBUG-ROUTES-ADMINAUTH] POST /login - llamando a verificarCredenciales (servicio, no es supabase.from directo) con username:', username.trim());
     const user = await verificarCredenciales(username.trim(), password);
     console.log('✅ [DEBUG-ROUTES-ADMINAUTH] POST /login - resultado verificarCredenciales:', user);
     if (!user) {
+      const espera = await registrarFallo(clave);
+      if (espera > 0) return responderBloqueado(res, espera);
       const responseBody401 = { error: 'Usuario o contraseña incorrectos.' };
       console.log('🔚 [DEBUG-ROUTES-ADMINAUTH] POST /login - respondiendo status 401:', responseBody401);
       return res.status(401).json(responseBody401);
     }
+
+    await limpiarFallos(clave);
 
     const token = generarToken(user);
     console.log('🔍 [DEBUG-ROUTES-ADMINAUTH] POST /login - token generado (longitud, no se loguea el valor completo por seguridad):', token?.length);
@@ -58,6 +76,7 @@ router.post('/login', async (req, res) => {
     console.log('🔚 [DEBUG-ROUTES-ADMINAUTH] POST /login - respondiendo status 500:', responseBody500);
     res.status(500).json(responseBody500);
   }
+  });
 });
 
 // Exige un JWT válido (emitido por /login) en el header Authorization. Se

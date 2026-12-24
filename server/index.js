@@ -39,6 +39,9 @@ console.log('✅ [DEBUG-INDEX] dotenv cargado');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+// El backend corre detrás de un proxy: req.ip sale de la última entrada de
+// X-Forwarded-For (la que agrega el proxy), no de lo que mande el cliente.
+app.set('trust proxy', 1);
 console.log('🔍 [DEBUG-INDEX] PORT configurado:', PORT, '(process.env.PORT presente:', !!process.env.PORT, ')');
 
 console.log('🔍 [DEBUG-INDEX] Registrando middleware cors()');
