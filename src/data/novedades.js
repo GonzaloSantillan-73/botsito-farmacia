@@ -17,7 +17,7 @@ export const NOVEDADES = [
     para: 'todos',
     titulo: 'Precio original y con descuento a la vista',
     detalle: [
-      'En el *Carrito* y el *Armador de mensaje*, al cargar un descuento se ven el *precio original* y el *precio con descuento*. El campo de cantidad ahora es más chico.'
+      'En el *Carrito* y el *Armador de mensaje*, al cargar un descuento se ven el *precio original* y el *precio con descuento*. Los campos dicen *Cant.* y *Desc.*, y el de cantidad ahora es más chico.'
     ]
   },
   {

@@ -9,7 +9,7 @@ import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
-import { CampoCantidad, PrecioConDescuento, hayDescuento } from './CamposProducto';
+import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento } from './CamposProducto';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
 
@@ -764,24 +764,16 @@ export default function ValidationPanel({
                   </div>
                   <div className="col-span-12 flex gap-2">
                   <CampoCantidad value={newItemQuantity} onChange={setNewItemQuantity} title="Cantidad" />
-                  <div className="flex-1 min-w-0 relative">
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      placeholder="0"
-                      title="Descuento (%)"
-                      className="w-full text-sm p-2 pr-6 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
-                      value={newItemDiscount}
-                      onChange={e => {
-                        const raw = e.target.value;
-                        if (raw === '') { setNewItemDiscount(''); return; }
-                        const clamped = Math.min(100, Math.max(0, Number(raw)));
-                        setNewItemDiscount(String(clamped));
-                      }}
-                    />
-                    <span className="absolute right-2 top-2 text-gray-400 text-sm pointer-events-none">%</span>
-                  </div>
+                  <CampoDescuento
+                    title="Descuento (%)"
+                    value={newItemDiscount}
+                    onChange={e => {
+                      const raw = e.target.value;
+                      if (raw === '') { setNewItemDiscount(''); return; }
+                      const clamped = Math.min(100, Math.max(0, Number(raw)));
+                      setNewItemDiscount(String(clamped));
+                    }}
+                  />
                   <div className="w-16 shrink-0">
                     <button
                       onClick={handleAddQuoteItem}

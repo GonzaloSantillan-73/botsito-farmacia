@@ -23,6 +23,31 @@ export function CampoCantidad({ value, onChange, className = '', ...props }) {
   );
 }
 
+// % de descuento: ocupa el resto de la fila, con el rótulo adentro.
+export function CampoDescuento({ value, onChange, className = '', ...props }) {
+  return (
+    <label className={`flex-1 min-w-0 flex items-center gap-1.5 px-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 rounded focus-within:border-teal-500 focus-within:ring-1 focus-within:ring-teal-500 ${className}`}>
+      <span className="text-xs text-gray-500 dark:text-gray-400">Desc.</span>
+      <input
+        type="number"
+        min="0"
+        max="100"
+        step="any"
+        placeholder="0"
+        {...props}
+        autoComplete="off"
+        data-lpignore="true"
+        data-1p-ignore="true"
+        data-form-type="other"
+        value={value}
+        onChange={onChange}
+        className="flex-1 min-w-0 py-2 text-sm bg-transparent dark:text-gray-100 outline-none"
+      />
+      <span className="text-sm text-gray-400">%</span>
+    </label>
+  );
+}
+
 // Precio ya con el descuento aplicado (sólo lectura). No aparece si no hay
 // precio o descuento.
 export function PrecioConDescuento({ precio, descuento }) {

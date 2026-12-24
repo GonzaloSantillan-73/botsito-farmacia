@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ShoppingBag, X, CornerDownLeft } from 'lucide-react';
-import { CampoCantidad, PrecioConDescuento, hayDescuento } from './CamposProducto';
+import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento } from './CamposProducto';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
 
 // Armador de mensajes: arma UN producto (nombre, precio, cantidad y % de
@@ -118,21 +118,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
         </div>
         <div className="flex gap-2">
           <CampoCantidad id="armador-cant" value={cantidad} onChange={setCantidad} title="Cantidad" className="rounded-lg!" />
-          <div className="flex-1 min-w-0 relative">
-            <input
-              id="armador-desc"
-          {...SIN_AUTOCOMPLETAR}
-              type="number"
-              min="0"
-              max="100"
-              step="any"
-              value={descuento}
-              onChange={(e) => { setDescuento(e.target.value); }}
-              title="% de descuento"
-              className={`${inputClase} pr-6`}
-            />
-            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-gray-400">%</span>
-          </div>
+          <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} value={descuento} onChange={(e) => setDescuento(e.target.value)} title="% de descuento" className="rounded-lg!" />
         </div>
         <AvisoPromo promo={promoVigente} />
         <button
