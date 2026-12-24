@@ -22,5 +22,10 @@ export const tablaCotizacion = ({ items, subtotal, descuento, envio, total }) =>
   if (envio) lineas.push(renglon('Envío', envio));
   lineas.push(renglon('TOTAL', `$ ${total.toFixed(2)}`));
 
-  return ['```', ...lineas, '```'].join('\n');
+  // WhatsApp subraya los números que le parecen teléfonos (incluso el "100" de
+  // "ALLOPURINOL 100"). Un WORD JOINER (U+2060, invisible y sin ancho) después
+  // de cada dígito corta la detección sin mover las columnas.
+  const texto = lineas.join('\n').replace(/\d/g, '$&\u2060');
+
+  return ['```', texto, '```'].join('\n');
 };
