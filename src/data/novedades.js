@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-24-envio-gratis-en-titulo',
+    fecha: '2026-12-24',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Envío gratis a la vista en el Carrito',
+    detalle: [
+      'El mínimo para envío gratis ahora está al lado del título del *Carrito* y ya no aparece el aviso de cuánto falta.'
+    ]
+  },
+  {
     id: '2026-12-24-2x1-y-3x2',
     fecha: '2026-12-24',
     tipo: 'mejora',

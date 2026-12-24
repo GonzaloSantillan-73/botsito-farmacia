@@ -755,6 +755,7 @@ export default function ValidationPanel({
                 <ShoppingCart size={18} className="text-teal-600 dark:text-teal-400" />
                 Carrito
               </h3>
+              <span className="ml-auto text-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">Envío gratis desde ${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')}</span>
             </div>
 
             {!esModoBot && (
@@ -907,13 +908,12 @@ export default function ValidationPanel({
                       <span>${total.toFixed(2)}</span>
                     </div>
 
-                    <div className={`flex items-center gap-2 text-xs font-medium rounded-lg px-3 py-2 mt-2 ${envioGratis ? 'bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400' : 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-400'}`}>
-                      <Truck size={14} className="shrink-0" />
-                      {envioGratis
-                        ? `¡Envío gratis! Supera los $${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')}.`
-                        : `Faltan $${(FREE_SHIPPING_THRESHOLD - totalItems).toFixed(2)} para envío gratis (a partir de $${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')}).`
-                      }
-                    </div>
+                    {envioGratis && (
+                      <div className="flex items-center gap-2 text-xs font-medium rounded-lg px-3 py-2 mt-2 bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400">
+                        <Truck size={14} className="shrink-0" />
+                        ¡Envío gratis! Supera los $${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')}.
+                      </div>
+                    )}
 
                     {errorCotizacion && <p className="text-xs text-rose-600 dark:text-rose-400 mt-2">{errorCotizacion}</p>}
 
