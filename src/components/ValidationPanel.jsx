@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useLayoutEffect } from 'react';
 import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator, ShoppingCart, Trash2, Plus, Send, ChevronDown, ChevronUp, Truck, UserCircle, IdCard, HeartPulse, Pencil, Save, X, Loader2, CalendarClock, Eraser, MapPin, ExternalLink } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { adminFetch } from '../lib/adminAuth';
@@ -9,7 +9,7 @@ import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
-import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento } from './CamposProducto';
+import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS } from './CamposProducto';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
 
@@ -143,6 +143,23 @@ export default function ValidationPanel({
 
   // Quote State
   const [anchoPanel, setAnchoPanel] = useAnchoPanel('ancho_panel_derecho');
+  // El panel no se puede angostar tanto que corte los números del formulario:
+  // se mide cuánto necesitan esas filas y se usa como ancho mínimo.
+  const panelRef = useRef(null);
+  const filasRef = useRef(null);
+  const [anchoMinimo, setAnchoMinimo] = useState(280);
+  useLayoutEffect(() => {
+    const filas = filasRef.current;
+    const panel = panelRef.current;
+    let minimo = 280;
+    if (filas && panel && filas.offsetWidth) {
+      const margenes = panel.getBoundingClientRect().width - filas.getBoundingClientRect().width;
+      filas.style.width = 'min-content';
+      minimo = Math.max(minimo, Math.ceil(filas.getBoundingClientRect().width + margenes) + 1);
+      filas.style.width = '';
+    }
+    if (minimo !== anchoMinimo) setAnchoMinimo(minimo);
+  });
   const [quoteItems, setQuoteItems] = useState([]);
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('');
@@ -407,7 +424,7 @@ export default function ValidationPanel({
   };
 
   return (
-    <div className={`${showMobile ? 'fixed inset-0 z-40 flex' : 'hidden'} md:relative md:inset-auto md:z-10 md:flex w-full md:min-w-[280px] ${anchoPanel ? 'md:w-(--ancho-panel) md:max-w-[50vw] md:shrink-0' : 'md:w-1/4 md:max-w-sm'} @container bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 flex-col shadow-sm overflow-hidden`} style={anchoPanel ? { '--ancho-panel': `${anchoPanel}px` } : undefined}>
+    <div ref={panelRef} className={`${showMobile ? 'fixed inset-0 z-40 flex' : 'hidden'} md:relative md:inset-auto md:z-10 md:flex w-full md:min-w-(--ancho-minimo) ${anchoPanel ? 'md:w-(--ancho-panel) md:max-w-[50vw] md:shrink-0' : 'md:w-1/4 md:max-w-sm'} @container bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 flex-col shadow-sm overflow-hidden`} style={{ '--ancho-minimo': `${anchoMinimo}px`, ...(anchoPanel && { '--ancho-panel': `${anchoPanel}px` }) }}>
       <TiradorAncho onCambiar={setAnchoPanel} />
       <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800 shrink-0">
         <span className="text-sm font-bold text-gray-700 dark:text-gray-300">Ficha del cliente</span>
@@ -735,8 +752,9 @@ export default function ValidationPanel({
                       onElegir={elegirProducto}
                     />
                   </div>
-                  <div className="col-span-12 flex gap-2">
-                  <div className="flex-1 min-w-0">
+                  <div ref={filasRef} className="col-span-12 min-w-0 space-y-2">
+                  <div className="flex gap-2">
+                  <div className="flex-1">
                     {hayDescuento(newItemPrice, newItemDiscount) && <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">Precio original</span>}
                     <div className="relative">
                       <span className="absolute left-2 top-2 text-gray-500 text-sm">$</span>
@@ -744,7 +762,8 @@ export default function ValidationPanel({
                         type="number"
                         min="0"
                         placeholder="Precio" autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
-                        className={`w-full text-sm pl-6 p-2 border border-gray-300 dark:border-gray-600 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none ${precioFijo ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : 'dark:bg-gray-900'}`}
+                        style={anchoNumero(newItemPrice || 'Precio', '2.25rem')}
+                        className={`w-full text-sm pl-6 p-2 ${SIN_FLECHAS} border border-gray-300 dark:border-gray-600 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none ${precioFijo ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : 'dark:bg-gray-900'}`}
                         readOnly={precioFijo}
                         title={precioFijo ? 'Precio de Plex: no se puede modificar' : undefined}
                         value={newItemPrice}
@@ -762,7 +781,7 @@ export default function ValidationPanel({
                   </div>
                   <PrecioConDescuento precio={newItemPrice} descuento={newItemDiscount} />
                   </div>
-                  <div className="col-span-12 flex gap-2">
+                  <div className="flex gap-2">
                   <CampoCantidad value={newItemQuantity} onChange={setNewItemQuantity} title="Cantidad" />
                   <CampoDescuento
                     title="Descuento (%)"
@@ -774,7 +793,7 @@ export default function ValidationPanel({
                       setNewItemDiscount(String(clamped));
                     }}
                   />
-                  <div className="w-16 shrink-0">
+                  <div className="w-11 shrink-0">
                     <button
                       onClick={handleAddQuoteItem}
                       disabled={!newItemName || !newItemPrice}
@@ -782,6 +801,7 @@ export default function ValidationPanel({
                     >
                       <Plus size={18} />
                     </button>
+                  </div>
                   </div>
                   </div>
                   {promoVigente && (
@@ -793,26 +813,28 @@ export default function ValidationPanel({
                 {quoteItems.length > 0 && (
                   <div className="mt-4 space-y-2 max-h-48 overflow-y-auto pr-1 scrollbar-thin">
                     {quoteItems.map(item => (
-                      <div key={item.id} className="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2 rounded border border-gray-100 dark:border-gray-700 text-sm">
-                        <div className="flex-1 truncate pr-2">
-                          <span className="font-medium text-gray-800 dark:text-gray-200 block truncate">{item.name}</span>
+                      <div key={item.id} className="bg-gray-50 dark:bg-gray-900 p-2 rounded border border-gray-100 dark:border-gray-700 text-sm">
+                        <span className="font-medium text-gray-800 dark:text-gray-200 block truncate">{item.name}</span>
+                        {/* El nombre puede cortarse; los números no: si no
+                            entran al lado, bajan de renglón. */}
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                           <span className="text-xs text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} c/u{item.discount > 0 ? ` - ${redondearPct(item.discount)}% ${item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            min="1"
-                            title="Cantidad"
-                            className="w-14 text-sm text-center p-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
-                            value={item.quantity}
-                            onChange={e => handleQuoteItemQuantityChange(item.id, e.target.value)}
-                          />
-                          <span className="font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                            ${((item.price * item.quantity) - (item.price * item.quantity * item.discount / 100)).toFixed(2)}
-                          </span>
-                          <button onClick={() => handleRemoveQuoteItem(item.id)} className="text-red-400 hover:text-red-600 transition-colors">
-                            <Trash2 size={16} />
-                          </button>
+                          <div className="flex items-center gap-2 ml-auto">
+                            <input
+                              type="number"
+                              min="1"
+                              title="Cantidad"
+                              className="w-14 text-sm text-center p-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
+                              value={item.quantity}
+                              onChange={e => handleQuoteItemQuantityChange(item.id, e.target.value)}
+                            />
+                            <span className="font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                              ${((item.price * item.quantity) - (item.price * item.quantity * item.discount / 100)).toFixed(2)}
+                            </span>
+                            <button onClick={() => handleRemoveQuoteItem(item.id)} className="text-red-400 hover:text-red-600 transition-colors">
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}

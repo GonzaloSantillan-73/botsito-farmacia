@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-24-barra-sin-cortar-numeros',
+    fecha: '2026-12-24',
+    tipo: 'correccion',
+    para: 'todos',
+    titulo: 'La barra derecha ya no corta los números',
+    detalle: [
+      'Al angostar la barra derecha, ahora *se frena* antes de que se corte el precio, la cantidad o el descuento. El nombre del producto sí puede verse recortado.'
+    ]
+  },
+  {
     id: '2026-12-23-precio-con-descuento',
     fecha: '2026-12-23',
     tipo: 'mejora',
