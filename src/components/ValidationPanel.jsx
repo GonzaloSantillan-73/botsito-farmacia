@@ -11,6 +11,7 @@ import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
 import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS } from './CamposProducto';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
+import { tablaCotizacion } from './tablaCotizacion';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
 
 // Estados en los que la conversación ya está cerrada (mismo criterio que en ChatArea/Sidebar).
@@ -312,33 +313,21 @@ export default function ValidationPanel({
       ? `🎉 *¡Envío gratis!* (supera los $${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')})\n\n`
       : `*Envío gratis* a partir de $${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')} (faltan $${(FREE_SHIPPING_THRESHOLD - totalItems).toFixed(2)})\n\n`;
 
-    const itemsParaGuardar = [];
-    quoteItems.forEach(item => {
-      const itemDiscount = item.price * item.quantity * (item.discount / 100);
-      const itemFinal = (item.price * item.quantity) - itemDiscount;
-      message += `- ${item.name} (x${item.quantity}):\n`;
-      message += `  Precio unitario: $${item.price.toFixed(2)}\n`;
-      const pct = item.discount > 0 ? ` (-${redondearPct(item.discount)}%)` : '';
-      message += `  Total: $${itemFinal.toFixed(2)}${pct}\n\n`;
-      itemsParaGuardar.push({
-        nombre: item.name,
-        precio_unitario: item.price,
-        cantidad: item.quantity,
-        descuento_pct: item.discount,
-        total_item: itemFinal
-      });
-    });
+    const itemsParaGuardar = quoteItems.map(item => ({
+      nombre: item.name,
+      precio_unitario: item.price,
+      cantidad: item.quantity,
+      descuento_pct: item.discount,
+      total_item: item.price * item.quantity * (1 - item.discount / 100)
+    }));
 
-    message += `💰 *Subtotal:* $${subtotal.toFixed(2)}\n`;
-    if (totalDiscount > 0) {
-      message += `📉 *Descuento Total:* -$${totalDiscount.toFixed(2)}\n`;
-    }
-    if (envioGratis) {
-      message += `🚚 *Envío:* $0 (supera los $${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')})\n`;
-    } else if (finalShippingCost > 0) {
-      message += `🛵 *Costo de envío:* $${finalShippingCost.toFixed(2)}\n`;
-    }
-    message += `💲 *Total a Pagar:* $${total.toFixed(2)}\n`;
+    message += tablaCotizacion({
+      items: itemsParaGuardar.map(p => ({ nombre: p.nombre, precio: p.precio_unitario, cantidad: p.cantidad, pct: redondearPct(p.descuento_pct), total: p.total_item })),
+      subtotal,
+      descuento: totalDiscount,
+      envio: envioGratis ? 'GRATIS' : (finalShippingCost > 0 ? finalShippingCost.toFixed(2) : null),
+      total
+    });
 
     try {
       if (handleSendMessage) {

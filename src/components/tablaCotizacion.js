@@ -1,0 +1,26 @@
+// Cotización en columnas para WhatsApp. No hay tablas de verdad: se usa texto de
+// ancho fijo (entre ```) con renglones de 30 caracteres, para que no se partan en
+// el celular.
+const ANCHO = 30;
+const RAYA = '-'.repeat(ANCHO);
+
+const renglon = (etiqueta, valor) => `${etiqueta} ${valor.padStart(ANCHO - etiqueta.length - 1)}`;
+
+// items: [{ nombre, precio, cantidad, pct, total }]. envio: texto a mostrar
+// ('GRATIS', un monto) o null si no corresponde el renglón.
+export const tablaCotizacion = ({ items, subtotal, descuento, envio, total }) => {
+  const lineas = ['CANT  PRECIO    DESC     TOTAL', RAYA];
+
+  items.forEach(p => {
+    const pct = p.pct > 0 ? `${p.pct}%` : '-  ';
+    lineas.push(p.nombre);
+    lineas.push(`${String(p.cantidad).padStart(2)} ${p.precio.toFixed(2).padStart(10)} ${pct.padStart(5)} ${p.total.toFixed(2).padStart(10)}`);
+  });
+
+  lineas.push(RAYA, renglon('Subtotal', subtotal.toFixed(2)));
+  if (descuento > 0) lineas.push(renglon('Descuento', `-${descuento.toFixed(2)}`));
+  if (envio) lineas.push(renglon('Envío', envio));
+  lineas.push(renglon('TOTAL', `$ ${total.toFixed(2)}`));
+
+  return ['```', ...lineas, '```'].join('\n');
+};
