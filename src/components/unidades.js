@@ -12,8 +12,15 @@ export const limpiarCantidad = (texto) => {
 export const leerCantidad = (texto) => {
   const unidad = texto.startsWith('.');
   const numero = unidad ? texto.slice(1) : texto;
-  return { cantidad: /^\d{1,3}$/.test(numero) ? Number(numero) : 0, unidad };
+  // Un cero cuenta como uno.
+  return { cantidad: /^\d{1,3}$/.test(numero) ? Number(numero) || 1 : 0, unidad };
 };
+
+// Al salir del campo: cero o vacío quedan en 1 (".0" en ".1").
+export const corregirCantidad = (texto) => (/^\.?0*$/.test(texto) && texto !== '.' ? `${texto.startsWith('.') ? '.' : ''}1` : texto);
+
+// "1.5" y parecidos: el punto sólo vale adelante.
+export const cantidadInvalida = (texto) => texto.indexOf('.') > 0;
 
 export const textoCantidad = (cantidad, unidad) => (unidad ? `${cantidad} u` : String(cantidad));
 

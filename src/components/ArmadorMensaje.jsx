@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ShoppingBag, X, CornerDownLeft } from 'lucide-react';
-import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, AvisoUnidades } from './CamposProducto';
+import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, AvisoUnidades, AvisoCantidad } from './CamposProducto';
 import BuscadorProducto, { AvisoPromo, mejorPromo, mejorPromoUnidad, mejorCombo, AvisoCombo, redondearPct } from './BuscadorProducto';
 import { leerCantidad, textoCantidad, descuentoDe, comboAplicado } from './unidades';
 
@@ -131,6 +131,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
           <CampoCantidad id="armador-cant" value={cantidad} onChange={setCantidad} title="Cantidad" className="rounded-lg!" />
           <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} value={unidad && promoVigente ? redondearPct(descuentoFinal) : descuento} onChange={(e) => setDescuento(e.target.value)} title="% de descuento" className="rounded-lg!" />
         </div>
+        <AvisoCantidad texto={cantidad} />
         {unidad
           ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} promo={promoVigente} promoUnidad={promoUnidadPlex} />
           : <><AvisoPromo promo={promoVigente} /><AvisoCombo combo={combo} cantidad={cantidadNum} /></>}

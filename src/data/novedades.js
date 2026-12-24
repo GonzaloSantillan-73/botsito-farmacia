@@ -40,7 +40,7 @@ export const NOVEDADES = [
     detalle: [
       'En el *Carrito* y el *Armador de mensaje*, *1* es una caja y *.1* es 1 unidad (se muestra *1 u*).',
       'Se cobra el *precio por unidad de Plex*, con el recargo incluido. Si la promo corre por unidad, también se aplica; los 2x1, 3x2 y precios fijos son sólo por caja.',
-      'Funciona con productos elegidos de la lista que Plex permita dividir. Con *obra social* (OB.SOC) sólo se venden cajas.'
+      'Funciona con productos elegidos de la lista que Plex permita dividir. Con *obra social* (OB.SOC) sólo se venden cajas. Un *0* pasa a *1* y no se admiten cantidades como *1.5*.'
     ]
   },
   {

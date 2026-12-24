@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { limpiarCantidad, leerCantidad, textoCantidad } from './unidades';
+import { limpiarCantidad, leerCantidad, textoCantidad, corregirCantidad, cantidadInvalida } from './unidades';
 
 // Campos compartidos por el Carrito y el Armador de mensaje.
 
@@ -63,11 +63,17 @@ export function CampoCantidad({ value, onChange, className = '', ...props }) {
         data-1p-ignore="true"
         data-form-type="other"
         {...visible}
+        onBlur={() => { onChange(corregirCantidad(value)); visible.onBlur(); }}
         onChange={(e) => onChange(limpiarCantidad(e.target.value))}
         className="w-[5ch] py-2 text-sm text-center bg-transparent dark:text-gray-100 outline-none"
       />
     </label>
   );
+}
+
+export function AvisoCantidad({ texto }) {
+  if (!cantidadInvalida(texto)) return null;
+  return <p className="text-[11px] text-rose-600 dark:text-rose-400">{texto} no se permite: cajas enteras (2) o unidades con el punto adelante (.2).</p>;
 }
 
 // Debajo de los campos, cuando se cargan unidades: cuánto sale o por qué no se puede.

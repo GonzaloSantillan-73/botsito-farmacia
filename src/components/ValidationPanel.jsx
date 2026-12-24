@@ -9,7 +9,7 @@ import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
-import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS, CantidadItem, AvisoUnidades } from './CamposProducto';
+import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS, CantidadItem, AvisoUnidades, AvisoCantidad } from './CamposProducto';
 import { leerCantidad, textoCantidad, precioDe, descuentoDe, comboAplicado } from './unidades';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
 import { tablaCotizacion } from './tablaCotizacion';
@@ -836,6 +836,7 @@ export default function ValidationPanel({
                   </div>
                   </div>
                   </div>
+                  <div className="col-span-12 empty:hidden"><AvisoCantidad texto={newItemQuantity} /></div>
                   {nueva.unidad ? (
                     <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={descuentoNuevo} promo={promoVigente} promoUnidad={promoUnidadPlex} obraSocial={esObraSocial} /></div>
                   ) : (promoVigente || combo) && (
