@@ -14,8 +14,9 @@ const renglon = (etiqueta, valor) => `${etiqueta} ${valor.padStart(ANCHO - etiqu
 export const tablaCotizacion = ({ items, subtotal, descuento, envio, total, columnaDescuento = 'DESC' }) => {
   const lineas = [`CANT  PRECIO ${columnaDescuento.padStart(columnaDescuento === 'DESC' ? 7 : 8).padEnd(12)}TOTAL`, RAYA];
 
-  items.forEach(p => {
+  items.forEach((p, i) => {
     const pct = p.pct > 0 ? `${p.pct}%` : '-  ';
+    if (i > 0) lineas.push('');
     lineas.push(p.nombre);
     lineas.push(`${String(p.cantidad).padStart(2)} ${pesos(p.precio).padStart(10)} ${pct.padStart(5)} ${pesos(p.total).padStart(10)}`);
   });
