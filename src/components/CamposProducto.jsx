@@ -30,10 +30,11 @@ export function CampoCantidad({ value, onChange, className = '', ...props }) {
   );
 }
 
-// % de descuento: ocupa el resto de la fila, con el rótulo adentro.
-export function CampoDescuento({ value, onChange, className = '', ...props }) {
+// % de descuento, con el rótulo adentro. Ocupa el resto de la fila, o con
+// `angosto` sólo el lugar para 3 números.
+export function CampoDescuento({ value, onChange, className = '', angosto = false, ...props }) {
   return (
-    <label className={`flex-1 flex items-center gap-1.5 px-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 rounded focus-within:border-teal-500 focus-within:ring-1 focus-within:ring-teal-500 ${className}`}>
+    <label className={`${angosto ? 'shrink-0' : 'flex-1'} flex items-center gap-1.5 px-2 border border-gray-300 dark:border-gray-600 ${props.readOnly ? 'bg-gray-100 dark:bg-gray-800' : 'bg-white dark:bg-gray-900'} rounded focus-within:border-teal-500 focus-within:ring-1 focus-within:ring-teal-500 ${className}`}>
       <span className="text-xs text-gray-500 dark:text-gray-400">Desc.</span>
       <input
         type="number"
@@ -48,8 +49,8 @@ export function CampoDescuento({ value, onChange, className = '', ...props }) {
         data-form-type="other"
         value={value}
         onChange={onChange}
-        style={anchoNumero(value, '2px')}
-        className={`w-full py-2 text-sm bg-transparent dark:text-gray-100 outline-none ${SIN_FLECHAS}`}
+        style={angosto ? undefined : anchoNumero(value, '2px')}
+        className={`${angosto ? 'w-[4ch] text-center' : 'w-full'} ${props.readOnly ? 'cursor-not-allowed' : ''} py-2 text-sm bg-transparent dark:text-gray-100 outline-none ${SIN_FLECHAS}`}
       />
       <span className="text-sm text-gray-400">%</span>
     </label>

@@ -170,8 +170,17 @@ export default function ValidationPanel({
   const [nombreDePlex, setNombreDePlex] = useState(null);
   // El precio de un producto elegido de la lista es el de Plex: no se edita.
   const precioFijo = nombreDePlex !== null && newItemName === nombreDePlex;
-  // Deja de ser "la promo" si el operador cambia el descuento a mano.
-  const promoVigente = newItemPromo && parseFloat(newItemDiscount) === newItemPromo.pct ? newItemPromo : null;
+  // Con la tilde OB.SOC el descuento es de obra social, no la promo.
+  const [esObraSocial, setEsObraSocial] = useState(false);
+  // El descuento de una promo sólo se puede cambiar tildando OB.SOC.
+  const descuentoFijo = newItemPromo !== null && !esObraSocial;
+  const promoVigente = descuentoFijo ? newItemPromo : null;
+
+  const cambiarObraSocial = (tildado) => {
+    setEsObraSocial(tildado);
+    // Al destildar vuelve el descuento de la promo.
+    if (!tildado && newItemPromo) setNewItemDiscount(String(newItemPromo.pct));
+  };
 
   const elegirProducto = (p) => {
     const mejor = mejorPromo(p);
@@ -179,6 +188,7 @@ export default function ValidationPanel({
     setNewItemPrice(String(p.precio));
     setNewItemDiscount(String(mejor?.pct ?? 0));
     setNewItemPromo(mejor);
+    setEsObraSocial(false);
     setNombreDePlex(p.nombre);
   };
 
@@ -216,9 +226,11 @@ export default function ValidationPanel({
       price: parseFloat(newItemPrice),
       quantity: Math.max(1, parseInt(newItemQuantity) || 1),
       discount: Math.min(100, Math.max(0, parseFloat(newItemDiscount) || 0)),
-      ...(promoVigente && { promo: promoVigente.texto })
+      ...(promoVigente && { promo: promoVigente.texto }),
+      ...(esObraSocial && parseFloat(newItemDiscount) > 0 && { obraSocial: true })
     }]);
     setNewItemPromo(null);
+    setEsObraSocial(false);
     setNewItemName('');
     setNewItemPrice('');
     setNewItemQuantity('1');
@@ -242,6 +254,8 @@ export default function ValidationPanel({
     setNewItemPrice('');
     setNewItemQuantity('1');
     setNewItemDiscount('0');
+    setNewItemPromo(null);
+    setEsObraSocial(false);
   };
 
   // Evita que el efecto de "autoguardar" (más abajo) reguarde el mismo
@@ -261,6 +275,8 @@ export default function ValidationPanel({
     setNewItemPrice('');
     setNewItemQuantity('1');
     setNewItemDiscount('0');
+    setNewItemPromo(null);
+    setEsObraSocial(false);
     skipNextDraftSaveRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeConversation?.id]);
@@ -322,6 +338,7 @@ export default function ValidationPanel({
     }));
 
     message += tablaCotizacion({
+      columnaDescuento: quoteItems.some(item => item.obraSocial) ? 'DESC/COB' : 'DESC',
       items: itemsParaGuardar.map(p => ({ nombre: p.nombre, precio: p.precio_unitario, cantidad: p.cantidad, pct: redondearPct(p.descuento_pct), total: p.total_item })),
       subtotal,
       descuento: totalDiscount,
@@ -769,8 +786,10 @@ export default function ValidationPanel({
                   <div className="flex gap-2">
                   <CampoCantidad value={newItemQuantity} onChange={setNewItemQuantity} title="Cantidad" />
                   <CampoDescuento
-                    title="Descuento (%)"
-                    value={newItemDiscount}
+                    angosto
+                    title={descuentoFijo ? 'Descuento de la promo: tildá OB.SOC para cambiarlo' : 'Descuento (%)'}
+                    readOnly={descuentoFijo}
+                    value={descuentoFijo ? redondearPct(newItemPromo.pct) : newItemDiscount}
                     onChange={e => {
                       const raw = e.target.value;
                       if (raw === '') { setNewItemDiscount(''); return; }
@@ -778,6 +797,10 @@ export default function ValidationPanel({
                       setNewItemDiscount(String(clamped));
                     }}
                   />
+                  <label className="flex-1 flex items-center justify-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap cursor-pointer select-none" title="Descuento por obra social">
+                    <input type="checkbox" checked={esObraSocial} onChange={e => cambiarObraSocial(e.target.checked)} className="w-4 h-4 accent-teal-600" />
+                    OB.SOC
+                  </label>
                   <div className="w-11 shrink-0">
                     <button
                       onClick={handleAddQuoteItem}
@@ -803,7 +826,7 @@ export default function ValidationPanel({
                         {/* El nombre puede cortarse; los números no: si no
                             entran al lado, bajan de renglón. */}
                         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                          <span className="text-xs text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} c/u{item.discount > 0 ? ` - ${redondearPct(item.discount)}% ${item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} c/u{item.discount > 0 ? ` - ${redondearPct(item.discount)}% ${item.obraSocial ? 'desc/cob' : item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
                           <div className="flex items-center gap-2 ml-auto">
                             <input
                               type="number"

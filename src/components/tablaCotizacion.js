@@ -9,9 +9,10 @@ const pesos = (n) => `$${n.toFixed(2)}`;
 const renglon = (etiqueta, valor) => `${etiqueta} ${valor.padStart(ANCHO - etiqueta.length - 1)}`;
 
 // items: [{ nombre, precio, cantidad, pct, total }]. envio: texto a mostrar
-// ('GRATIS', un monto) o null si no corresponde el renglón.
-export const tablaCotizacion = ({ items, subtotal, descuento, envio, total }) => {
-  const lineas = ['CANT  PRECIO    DESC     TOTAL', RAYA];
+// ('GRATIS', un monto) o null si no corresponde el renglón. columnaDescuento:
+// 'DESC', o 'DESC/COB' si hay un descuento de obra social.
+export const tablaCotizacion = ({ items, subtotal, descuento, envio, total, columnaDescuento = 'DESC' }) => {
+  const lineas = [`CANT  PRECIO ${columnaDescuento.padStart(columnaDescuento === 'DESC' ? 7 : 8).padEnd(12)}TOTAL`, RAYA];
 
   items.forEach(p => {
     const pct = p.pct > 0 ? `${p.pct}%` : '-  ';
