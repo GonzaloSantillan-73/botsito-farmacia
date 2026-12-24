@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-24-2x1-y-3x2',
+    fecha: '2026-12-24',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Los 2x1 y 3x2 se calculan solos',
+    detalle: [
+      'En el *Carrito* y el *Armador de mensaje*, al cargar la cantidad de cajas que pide la promo se descuenta solo.',
+      'Es por caja, no corre con obra social y no se suma a otro descuento: queda el que más conviene. Las cajas tienen que ir en el mismo renglón.'
+    ]
+  },
+  {
     id: '2026-12-24-venta-por-unidad',
     fecha: '2026-12-24',
     tipo: 'nuevo',

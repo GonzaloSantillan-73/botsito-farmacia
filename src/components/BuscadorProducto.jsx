@@ -62,6 +62,31 @@ export const mejorPromoUnidad = (producto) => {
   };
 };
 
+// El 2x1 / 3x2 del producto (las promos combinadas sólo traen la etiqueta).
+export const mejorCombo = (producto) => {
+  const [mejor] = (producto.promociones || [])
+    .map(p => {
+      const [, lleva, paga] = /^\s*(\d+)\s*x\s*(\d+)\s*$/i.exec(p.etiqueta || '') || [];
+      const hasta = p.vigenteHasta ? `Vigente hasta el ${p.vigenteHasta.split('-').reverse().slice(0, 2).join('/')}` : '';
+      return {
+        lleva: Number(lleva), paga: Number(paga), etiqueta: `${lleva}x${paga}`,
+        texto: [...(p.condiciones || []), hasta].filter(Boolean).join(' · ')
+      };
+    })
+    .filter(c => c.paga > 0 && c.lleva > c.paga)
+    .sort((a, b) => a.paga / a.lleva - b.paga / b.lleva);
+  return mejor || null;
+};
+
+export function AvisoCombo({ combo, cantidad }) {
+  if (!combo) return null;
+  return (
+    <p className="text-[11px] text-amber-700 dark:text-amber-400">
+      {cantidad >= combo.lleva ? `Promo ${combo.etiqueta} aplicada` : `Tiene ${combo.etiqueta}: cargá ${combo.lleva} para aplicarlo`}{combo.texto ? `: ${combo.texto}` : ''}.
+    </p>
+  );
+}
+
 export function AvisoPromo({ promo }) {
   if (!promo) return null;
   return (

@@ -15,7 +15,7 @@ export const tablaCotizacion = ({ items, subtotal, descuento, envio, total, colu
   const lineas = [`CANT  PRECIO ${columnaDescuento.padStart(columnaDescuento === 'DESC' ? 7 : 8).padEnd(12)}TOTAL`, RAYA];
 
   items.forEach((p, i) => {
-    const pct = p.pct > 0 ? `${p.pct}%` : '-  ';
+    const pct = p.etiqueta || (p.pct > 0 ? `${p.pct}%` : '-  ');
     if (i > 0) lineas.push('');
     lineas.push(p.nombre);
     // Una cantidad decimal (0.5) ocupa más: se le descuenta al precio para que

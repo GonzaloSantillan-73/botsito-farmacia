@@ -10,10 +10,10 @@ import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
 import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS, CantidadItem, AvisoUnidades } from './CamposProducto';
-import { leerCantidad, textoCantidad, precioDe, descuentoDe } from './unidades';
+import { leerCantidad, textoCantidad, precioDe, descuentoDe, comboAplicado } from './unidades';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
 import { tablaCotizacion } from './tablaCotizacion';
-import BuscadorProducto, { AvisoPromo, mejorPromo, mejorPromoUnidad, redondearPct } from './BuscadorProducto';
+import BuscadorProducto, { AvisoPromo, mejorPromo, mejorPromoUnidad, mejorCombo, AvisoCombo, redondearPct } from './BuscadorProducto';
 
 // Estados en los que la conversación ya está cerrada (mismo criterio que en ChatArea/Sidebar).
 const ESTADOS_CERRADOS = ['finalizada', 'resolved', 'rejected'];
@@ -171,6 +171,7 @@ export default function ValidationPanel({
   const [nombreDePlex, setNombreDePlex] = useState(null);
   const [precioUnidadPlex, setPrecioUnidadPlex] = useState(null);
   const [promoUnidadPlex, setPromoUnidadPlex] = useState(null);
+  const [comboPlex, setComboPlex] = useState(null);
   // El precio de un producto elegido de la lista es el de Plex: no se edita.
   const precioFijo = nombreDePlex !== null && newItemName === nombreDePlex;
   // Con la tilde OB.SOC el descuento es de obra social, no la promo.
@@ -184,6 +185,8 @@ export default function ValidationPanel({
   // El % que se va a aplicar: con promo, el de caja o el de la unidad.
   const descuentoNuevo = !promoVigente ? parseFloat(newItemDiscount) || 0
     : nueva.unidad ? promoUnidadPlex?.pct ?? 0 : promoVigente.pct;
+  // Sin obra social ni un descuento escrito a mano.
+  const combo = precioFijo && !nueva.unidad && !esObraSocial && (newItemPromo || !(parseFloat(newItemDiscount) > 0)) ? comboPlex : null;
   const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || (precioUnidad > 0 && !esObraSocial));
 
   const cambiarObraSocial = (tildado) => {
@@ -202,6 +205,7 @@ export default function ValidationPanel({
     setNombreDePlex(p.nombre);
     setPrecioUnidadPlex(p.precioUnidad);
     setPromoUnidadPlex(mejorPromoUnidad(p));
+    setComboPlex(mejorCombo(p));
   };
 
   const escribirNombre = (valor) => {
@@ -239,6 +243,7 @@ export default function ValidationPanel({
       quantity: nueva.cantidad,
       unidad: nueva.unidad,
       unitPrice: precioUnidad,
+      ...(combo && { combo }),
       ...(esObraSocial && { soloCaja: true }),
       discount: Math.min(100, Math.max(0, parseFloat(newItemDiscount) || 0)),
       ...(promoVigente && { promo: promoVigente.texto, promoUnidad: promoUnidadPlex }),
@@ -349,13 +354,14 @@ export default function ValidationPanel({
       precio_unitario: precioDe(item),
       cantidad: item.quantity,
       ...(item.unidad && { unidad: true }),
+      ...(comboAplicado(item) && { etiqueta: item.combo.etiqueta }),
       descuento_pct: descuentoDe(item),
       total_item: precioDe(item) * item.quantity * (1 - descuentoDe(item) / 100)
     }));
 
     message += tablaCotizacion({
       columnaDescuento: quoteItems.some(item => item.obraSocial) ? 'DESC/COB' : 'DESC',
-      items: itemsParaGuardar.map(p => ({ nombre: p.nombre, precio: p.precio_unitario, cantidad: textoCantidad(p.cantidad, p.unidad), pct: redondearPct(p.descuento_pct), total: p.total_item })),
+      items: itemsParaGuardar.map(p => ({ nombre: p.nombre, precio: p.precio_unitario, cantidad: textoCantidad(p.cantidad, p.unidad), pct: redondearPct(p.descuento_pct), etiqueta: p.etiqueta, total: p.total_item })),
       subtotal,
       descuento: totalDiscount,
       envio: envioGratis ? 'GRATIS' : (finalShippingCost > 0 ? `$${finalShippingCost.toFixed(2)}` : null),
@@ -831,8 +837,8 @@ export default function ValidationPanel({
                   </div>
                   {nueva.unidad ? (
                     <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={descuentoNuevo} promo={promoVigente} promoUnidad={promoUnidadPlex} obraSocial={esObraSocial} /></div>
-                  ) : promoVigente && (
-                    <div className="col-span-12"><AvisoPromo promo={promoVigente} /></div>
+                  ) : (promoVigente || combo) && (
+                    <div className="col-span-12"><AvisoPromo promo={promoVigente} /><AvisoCombo combo={combo} cantidad={nueva.cantidad} /></div>
                   )}
                 </div>
 
@@ -845,7 +851,7 @@ export default function ValidationPanel({
                         {/* El nombre puede cortarse; los números no: si no
                             entran al lado, bajan de renglón. */}
                         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                          <span className="text-xs text-gray-500 dark:text-gray-400">${precioDe(item).toFixed(2)} {item.unidad ? 'por unidad' : 'c/u'}{descuentoDe(item) > 0 ? ` - ${redondearPct(descuentoDe(item))}% ${item.obraSocial ? 'desc/cob' : item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">${precioDe(item).toFixed(2)} {item.unidad ? 'por unidad' : 'c/u'}{comboAplicado(item) ? ` - ${item.combo.etiqueta}` : descuentoDe(item) > 0 ? ` - ${redondearPct(descuentoDe(item))}% ${item.obraSocial ? 'desc/cob' : item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
                           <div className="flex items-center gap-2 ml-auto">
                             <CantidadItem cantidad={item.quantity} unidad={item.unidad} permiteUnidad={item.unitPrice > 0 && !item.soloCaja && !item.obraSocial} onCambiar={n => handleQuoteItemQuantityChange(item.id, n)} />
                             <span className="font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">

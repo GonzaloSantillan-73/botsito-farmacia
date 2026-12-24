@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { ShoppingBag, X, CornerDownLeft } from 'lucide-react';
 import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, AvisoUnidades } from './CamposProducto';
-import BuscadorProducto, { AvisoPromo, mejorPromo, mejorPromoUnidad, redondearPct } from './BuscadorProducto';
-import { leerCantidad, textoCantidad } from './unidades';
+import BuscadorProducto, { AvisoPromo, mejorPromo, mejorPromoUnidad, mejorCombo, AvisoCombo, redondearPct } from './BuscadorProducto';
+import { leerCantidad, textoCantidad, descuentoDe, comboAplicado } from './unidades';
 
 // Armador de mensajes: arma UN producto (nombre, precio, cantidad y % de
 // descuento) con el mismo formato que el cotizador, pero SIN encabezado, envío
@@ -17,7 +17,7 @@ export const formatearProductoParaMensaje = (p) => {
     `- ${p.nombre} (x${textoCantidad(p.cantidad, p.unidad)}):`,
     `  Precio ${p.unidad ? 'por unidad' : 'unitario'}: $${p.precio.toFixed(2)}`
   ];
-  const pct = p.descuento > 0 ? ` (-${redondearPct(p.descuento)}%)` : '';
+  const pct = p.etiqueta ? ` (${p.etiqueta})` : p.descuento > 0 ? ` (-${redondearPct(p.descuento)}%)` : '';
   lineas.push(`  Total: $${(bruto - descuento).toFixed(2)}${pct}`);
   return lineas.join('\n');
 };
@@ -38,6 +38,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const [nombreDePlex, setNombreDePlex] = useState(null);
   const [precioUnidadPlex, setPrecioUnidadPlex] = useState(null);
   const [promoUnidadPlex, setPromoUnidadPlex] = useState(null);
+  const [comboPlex, setComboPlex] = useState(null);
 
   const precioNum = parseFloat(precio);
   const { cantidad: cantidadNum, unidad } = leerCantidad(cantidad);
@@ -49,6 +50,8 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const precioUnidad = precioFijo ? precioUnidadPlex : null;
   // Con la promo puesta, a las unidades les toca el % de la promo por unidad.
   const descuentoFinal = unidad && promoVigente ? promoUnidadPlex?.pct ?? 0 : descuentoNum;
+  const combo = precioFijo && !unidad && (promoVigente || (!promo && descuentoNum === 0)) ? comboPlex : null;
+  const item = { combo, quantity: cantidadNum, discount: descuentoFinal };
   const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0 && (!unidad || precioUnidad > 0);
 
   const elegirProducto = (p) => {
@@ -60,6 +63,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
     setNombreDePlex(p.nombre);
     setPrecioUnidadPlex(p.precioUnidad);
     setPromoUnidadPlex(mejorPromoUnidad(p));
+    setComboPlex(mejorCombo(p));
   };
 
   const escribirNombre = (valor) => {
@@ -75,7 +79,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const agregarAlMensaje = (e) => {
     e.preventDefault();
     if (!puedeAgregar) return;
-    onAgregarAlMensaje({ nombre: nombre.trim(), precio: unidad ? precioUnidad : precioNum, cantidad: cantidadNum, unidad, descuento: descuentoFinal });
+    onAgregarAlMensaje({ nombre: nombre.trim(), precio: unidad ? precioUnidad : precioNum, cantidad: cantidadNum, unidad, descuento: descuentoDe(item), etiqueta: comboAplicado(item) ? combo.etiqueta : undefined });
   };
 
   return (
@@ -129,7 +133,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
         </div>
         {unidad
           ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} promo={promoVigente} promoUnidad={promoUnidadPlex} />
-          : <AvisoPromo promo={promoVigente} />}
+          : <><AvisoPromo promo={promoVigente} /><AvisoCombo combo={combo} cantidad={cantidadNum} /></>}
         <button
           type="submit"
           disabled={!puedeAgregar}

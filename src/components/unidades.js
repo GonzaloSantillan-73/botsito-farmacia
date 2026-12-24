@@ -21,4 +21,14 @@ export const textoCantidad = (cantidad, unidad) => (unidad ? `${cantidad} u` : S
 // el recargo por fraccionar). Si el descuento es de una promo, a la unidad le
 // corresponde el de la promo por unidad (o nada, si la promo es sólo por caja).
 export const precioDe = (item) => (item.unidad ? item.unitPrice : item.price);
-export const descuentoDe = (item) => (item.unidad && item.promo !== undefined ? item.promoUnidad?.pct ?? 0 : item.discount);
+const descuentoBase = (item) => (item.unidad && item.promo !== undefined ? item.promoUnidad?.pct ?? 0 : item.discount);
+
+// 2x1, 3x2: por cada grupo completo de cajas se regalan las que no se pagan.
+export const pctCombo = (combo, cantidad) =>
+  (combo && cantidad > 0 ? (Math.floor(cantidad / combo.lleva) * (combo.lleva - combo.paga) * 100) / cantidad : 0);
+
+// El combo es por caja y no se suma a otro descuento: se usa el que más conviene.
+export const comboAplicado = (item) =>
+  !item.unidad && pctCombo(item.combo, item.quantity) > descuentoBase(item);
+
+export const descuentoDe = (item) => (comboAplicado(item) ? pctCombo(item.combo, item.quantity) : descuentoBase(item));
