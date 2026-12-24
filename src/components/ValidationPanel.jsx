@@ -911,7 +911,7 @@ export default function ValidationPanel({
                     {envioGratis && (
                       <div className="flex items-center gap-2 text-xs font-medium rounded-lg px-3 py-2 mt-2 bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400">
                         <Truck size={14} className="shrink-0" />
-                        ¡Envío gratis! Supera los $${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')}.
+                        ¡Envío gratis! Supera los ${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')}.
                       </div>
                     )}
 

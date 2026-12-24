@@ -35,7 +35,7 @@ export const redondearPct = (pct) => Math.round(pct * 100) / 100;
 
 // La promo más barata con precio propio (las combinadas, tipo 3x2, no traen
 // precio y no se aplican solas). Se expresa como % de descuento sobre el PVP,
-// con 4 decimales para que el total dé el precio promo al centavo.
+// con 6 decimales para que el total dé el precio promo al centavo.
 export const mejorPromo = (producto) => {
   const [promo] = (producto.promociones || [])
     .filter(p => p.precioPromo > 0 && p.precioPromo < producto.precio)
@@ -43,7 +43,7 @@ export const mejorPromo = (producto) => {
   if (!promo) return null;
   const hasta = promo.vigenteHasta ? `Vigente hasta el ${promo.vigenteHasta.split('-').reverse().slice(0, 2).join('/')}` : '';
   return {
-    pct: Math.round((1 - promo.precioPromo / producto.precio) * 1e6) / 1e4,
+    pct: Math.round((1 - promo.precioPromo / producto.precio) * 1e8) / 1e6,
     texto: [...(promo.condiciones || []), hasta].filter(Boolean).join(' · ')
   };
 };
@@ -57,7 +57,7 @@ export const mejorPromoUnidad = (producto) => {
   if (!promo) return null;
   const hasta = promo.vigenteHasta ? `Vigente hasta el ${promo.vigenteHasta.split('-').reverse().slice(0, 2).join('/')}` : '';
   return {
-    pct: Math.round((1 - promo.precioPromoUnidad / producto.precioUnidad) * 1e6) / 1e4,
+    pct: Math.round((1 - promo.precioPromoUnidad / producto.precioUnidad) * 1e8) / 1e6,
     texto: [...(promo.condiciones || []), hasta].filter(Boolean).join(' · ')
   };
 };
