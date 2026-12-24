@@ -4,6 +4,8 @@
 const ANCHO = 30;
 const RAYA = '-'.repeat(ANCHO);
 
+const pesos = (n) => `$${n.toFixed(2)}`;
+
 const renglon = (etiqueta, valor) => `${etiqueta} ${valor.padStart(ANCHO - etiqueta.length - 1)}`;
 
 // items: [{ nombre, precio, cantidad, pct, total }]. envio: texto a mostrar
@@ -14,13 +16,13 @@ export const tablaCotizacion = ({ items, subtotal, descuento, envio, total }) =>
   items.forEach(p => {
     const pct = p.pct > 0 ? `${p.pct}%` : '-  ';
     lineas.push(p.nombre);
-    lineas.push(`${String(p.cantidad).padStart(2)} ${p.precio.toFixed(2).padStart(10)} ${pct.padStart(5)} ${p.total.toFixed(2).padStart(10)}`);
+    lineas.push(`${String(p.cantidad).padStart(2)} ${pesos(p.precio).padStart(10)} ${pct.padStart(5)} ${pesos(p.total).padStart(10)}`);
   });
 
-  lineas.push(RAYA, renglon('Subtotal', subtotal.toFixed(2)));
-  if (descuento > 0) lineas.push(renglon('Descuento', `-${descuento.toFixed(2)}`));
+  lineas.push(RAYA, renglon('Subtotal', pesos(subtotal)));
+  if (descuento > 0) lineas.push(renglon('Descuento', `-${pesos(descuento)}`));
   if (envio) lineas.push(renglon('Envío', envio));
-  lineas.push(renglon('TOTAL', `$ ${total.toFixed(2)}`));
+  lineas.push(renglon('TOTAL', pesos(total)));
 
   // WhatsApp subraya los números que le parecen teléfonos (incluso el "100" de
   // "ALLOPURINOL 100"). Un WORD JOINER (U+2060, invisible y sin ancho) después

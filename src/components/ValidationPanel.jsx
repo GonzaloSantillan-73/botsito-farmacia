@@ -325,7 +325,7 @@ export default function ValidationPanel({
       items: itemsParaGuardar.map(p => ({ nombre: p.nombre, precio: p.precio_unitario, cantidad: p.cantidad, pct: redondearPct(p.descuento_pct), total: p.total_item })),
       subtotal,
       descuento: totalDiscount,
-      envio: envioGratis ? 'GRATIS' : (finalShippingCost > 0 ? finalShippingCost.toFixed(2) : null),
+      envio: envioGratis ? 'GRATIS' : (finalShippingCost > 0 ? `$${finalShippingCost.toFixed(2)}` : null),
       total
     });
 
