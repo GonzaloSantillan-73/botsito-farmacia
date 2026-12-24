@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 // Campos compartidos por el Carrito y el Armador de mensaje.
 
@@ -9,22 +9,51 @@ export const SIN_FLECHAS = '[appearance:textfield] [&::-webkit-inner-spin-button
 export const anchoNumero = (valor, extra = '0px', minimo = 2) =>
   ({ minWidth: `calc(${Math.max(minimo, String(valor ?? '').length)}ch + ${extra})` });
 
-// Cantidad: angosto, con el rótulo adentro y lugar para 3 números.
+// La cantidad puede ser una fracción de caja (0.5 = media caja). Acepta punto
+// o coma, hasta 3 enteros y 3 decimales.
+export const limpiarCantidad = (texto) => {
+  const [entero, ...resto] = texto.replace(/,/g, '.').replace(/[^\d.]/g, '').split('.');
+  return entero.slice(0, 3) + (resto.length ? `.${resto.join('').slice(0, 3)}` : '');
+};
+
+// Cantidad ya cargada en el carrito: mientras se escribe guarda el texto tal
+// cual ("0." todavía no es un número) y al salir vuelve a la última válida.
+export function CantidadItem({ valor, onCambiar }) {
+  const [texto, setTexto] = useState(null);
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      title="Cantidad"
+      autoComplete="off"
+      className="w-14 text-sm text-center p-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
+      value={texto ?? String(valor)}
+      onChange={(e) => {
+        const limpio = limpiarCantidad(e.target.value);
+        setTexto(limpio);
+        if (parseFloat(limpio) > 0) onCambiar(parseFloat(limpio));
+      }}
+      onBlur={() => setTexto(null)}
+    />
+  );
+}
+
+// Cantidad: angosto, con el rótulo adentro.
 export function CampoCantidad({ value, onChange, className = '', ...props }) {
   return (
     <label className={`flex items-center gap-1.5 shrink-0 px-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 rounded focus-within:border-teal-500 focus-within:ring-1 focus-within:ring-teal-500 ${className}`}>
       <span className="text-xs text-gray-500 dark:text-gray-400">Cant.</span>
       <input
         type="text"
-        inputMode="numeric"
+        inputMode="decimal"
         {...props}
         autoComplete="off"
         data-lpignore="true"
         data-1p-ignore="true"
         data-form-type="other"
         value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 3))}
-        className="w-[4ch] py-2 text-sm text-center bg-transparent dark:text-gray-100 outline-none"
+        onChange={(e) => onChange(limpiarCantidad(e.target.value))}
+        className="w-[5ch] py-2 text-sm text-center bg-transparent dark:text-gray-100 outline-none"
       />
     </label>
   );

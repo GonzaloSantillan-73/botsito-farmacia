@@ -18,7 +18,11 @@ export const tablaCotizacion = ({ items, subtotal, descuento, envio, total, colu
     const pct = p.pct > 0 ? `${p.pct}%` : '-  ';
     if (i > 0) lineas.push('');
     lineas.push(p.nombre);
-    lineas.push(`${String(p.cantidad).padStart(2)} ${pesos(p.precio).padStart(10)} ${pct.padStart(5)} ${pesos(p.total).padStart(10)}`);
+    // Una cantidad decimal (0.5) ocupa más: se le descuenta al precio para que
+    // el renglón siga entrando en el ancho.
+    const cant = String(p.cantidad).padStart(2);
+    const izquierda = `${cant} ${pesos(p.precio).padStart(12 - cant.length)} ${pct.padStart(5)}`;
+    lineas.push(`${izquierda} ${pesos(p.total).padStart(ANCHO - izquierda.length - 1)}`);
   });
 
   lineas.push(RAYA, renglon('Subtotal', pesos(subtotal)));

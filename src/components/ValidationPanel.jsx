@@ -9,7 +9,7 @@ import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
 import DatosConsultaPanel from './DatosConsulta';
-import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS } from './CamposProducto';
+import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS, CantidadItem } from './CamposProducto';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
 import { tablaCotizacion } from './tablaCotizacion';
 import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
@@ -224,7 +224,7 @@ export default function ValidationPanel({
       id: crypto.randomUUID(),
       name: newItemName,
       price: parseFloat(newItemPrice),
-      quantity: Math.max(1, parseInt(newItemQuantity) || 1),
+      quantity: parseFloat(newItemQuantity) > 0 ? parseFloat(newItemQuantity) : 1,
       discount: Math.min(100, Math.max(0, parseFloat(newItemDiscount) || 0)),
       ...(promoVigente && { promo: promoVigente.texto }),
       ...(esObraSocial && parseFloat(newItemDiscount) > 0 && { obraSocial: true })
@@ -243,7 +243,7 @@ export default function ValidationPanel({
 
   const handleQuoteItemQuantityChange = (id, quantity) => {
     setQuoteItems(quoteItems.map(item =>
-      item.id === id ? { ...item, quantity: Math.max(1, parseInt(quantity) || 1) } : item
+      item.id === id ? { ...item, quantity } : item
     ));
   };
 
@@ -828,14 +828,7 @@ export default function ValidationPanel({
                         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                           <span className="text-xs text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} c/u{item.discount > 0 ? ` - ${redondearPct(item.discount)}% ${item.obraSocial ? 'desc/cob' : item.promo === undefined ? 'desc' : 'promo'}` : ''}</span>
                           <div className="flex items-center gap-2 ml-auto">
-                            <input
-                              type="number"
-                              min="1"
-                              title="Cantidad"
-                              className="w-14 text-sm text-center p-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
-                              value={item.quantity}
-                              onChange={e => handleQuoteItemQuantityChange(item.id, e.target.value)}
-                            />
+                            <CantidadItem valor={item.quantity} onCambiar={n => handleQuoteItemQuantityChange(item.id, n)} />
                             <span className="font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
                               ${((item.price * item.quantity) - (item.price * item.quantity * item.discount / 100)).toFixed(2)}
                             </span>

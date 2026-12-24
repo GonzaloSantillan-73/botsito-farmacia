@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-24-cantidad-con-decimales',
+    fecha: '2026-12-24',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Cantidades con decimales: vender parte de una caja',
+    detalle: [
+      'En el *Carrito* y el *Armador de mensaje* la cantidad ahora admite decimales, con punto o coma.',
+      'La cantidad es la parte de la caja: en una caja de 30, *0.5* son 15 comprimidos y *0.167* son 5.'
+    ]
+  },
+  {
     id: '2026-12-24-fecha-flotante-y-notas',
     fecha: '2026-12-24',
     tipo: 'mejora',

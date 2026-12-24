@@ -37,7 +37,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const [nombreDePlex, setNombreDePlex] = useState(null);
 
   const precioNum = parseFloat(precio);
-  const cantidadNum = parseInt(cantidad, 10);
+  const cantidadNum = parseFloat(cantidad);
   const descuentoNum = Math.min(100, Math.max(0, parseFloat(descuento) || 0));
   const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0;
   // El precio de un producto elegido de la lista es el de Plex: no se edita.
