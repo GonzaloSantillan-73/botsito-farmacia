@@ -162,6 +162,20 @@ ${bloque}` : bloque));
   }, [activeConversation?.id]);
   const messagesContainerRef = useRef(null);
 
+  // Fecha flotante (debajo del contador de mensajes): la del primer mensaje
+  // que se ve arriba, así cambia a medida que se sube por el historial.
+  const [fechaVisible, setFechaVisible] = useState(null);
+  const actualizarFechaVisible = () => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    // 70 px: lo que tapan el contador y la propia fecha.
+    const borde = el.getBoundingClientRect().top + 70;
+    const primero = [...el.querySelectorAll('[data-fecha]')].find(m => m.getBoundingClientRect().bottom > borde);
+    setFechaVisible(primero?.dataset.fecha || null);
+  };
+  // Sin dependencias: cambiar de chat, recibir o cargar mensajes también la mueve.
+  useLayoutEffect(actualizarFechaVisible);
+
   // "Ver todo el chat": en vez de un modal aparte, antepone mensajes de
   // consultas anteriores del mismo cliente arriba de los de la conversación
   // activa, dentro del mismo contenedor de scroll.
@@ -364,6 +378,7 @@ ${bloque}` : bloque));
   }, [showFullHistory]);
 
   const handleMessagesScroll = () => {
+    actualizarFechaVisible();
     const el = messagesContainerRef.current;
     if (el) {
       const distanciaAlFondo = el.scrollHeight - el.scrollTop - el.clientHeight;
@@ -800,10 +815,15 @@ ${bloque}` : bloque));
             <span className="flex items-center gap-1"><Bot size={14} />{enviadosBot}</span>
             <span className="flex items-center gap-1"><Store size={14} />{enviadosSucursal}</span>
           </div>
+          {fechaVisible && (
+            <div className="absolute top-11 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-white/95 dark:bg-gray-800/95 text-gray-600 dark:text-gray-300 text-xs font-semibold shadow-md pointer-events-none whitespace-nowrap">
+              {formatDateDivider(fechaVisible)}
+            </div>
+          )}
           <div
             ref={messagesContainerRef}
             onScroll={handleMessagesScroll}
-            className="absolute inset-0 overflow-y-auto p-6 space-y-4 bg-[#efeae2] dark:bg-[#0b141a] scrollbar-thin"
+            className="absolute inset-0 overflow-y-auto p-6 pt-20 space-y-4 bg-[#efeae2] dark:bg-[#0b141a] scrollbar-thin"
           >
             {showFullHistory && loadingHistory && (
               <div className="flex items-center justify-center gap-2 py-2 text-gray-400 text-xs">
@@ -853,6 +873,7 @@ ${bloque}` : bloque));
                       <div className="flex-1 h-px bg-gray-300/60 dark:bg-gray-600/60" />
                     </div>
                   )}
+                  <div data-fecha={msg.created_at}>
                   {msg.sender_type === 'system' ? (
                     <NotaInterna msg={msg} />
                   ) : (
@@ -874,6 +895,7 @@ ${bloque}` : bloque));
                       sucursalNombre={sucursalesMsj.porMensaje[msg.id]}
                     />
                   )}
+                  </div>
                 </React.Fragment>
               );
             }))}

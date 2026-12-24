@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-24-fecha-flotante-y-notas',
+    fecha: '2026-12-24',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Fecha a la vista y avisos más discretos en el chat',
+    detalle: [
+      'Debajo del contador de mensajes se ve *la fecha* de lo que estás mirando, y cambia mientras subís.',
+      'Los avisos de *tomó, devolvió o pasó el chat* ahora son más chicos y cada uno tiene su ícono y color.'
+    ]
+  },
+  {
     id: '2026-12-24-devolucion-automatica-a-espera',
     fecha: '2026-12-24',
     tipo: 'nuevo',
