@@ -13,7 +13,7 @@ import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoN
 import { leerCantidad, textoCantidad, precioDe, descuentoDe } from './unidades';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
 import { tablaCotizacion } from './tablaCotizacion';
-import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
+import BuscadorProducto, { AvisoPromo, mejorPromo, mejorPromoUnidad, redondearPct } from './BuscadorProducto';
 
 // Estados en los que la conversación ya está cerrada (mismo criterio que en ChatArea/Sidebar).
 const ESTADOS_CERRADOS = ['finalizada', 'resolved', 'rejected'];
@@ -170,6 +170,7 @@ export default function ValidationPanel({
   const [newItemPromo, setNewItemPromo] = useState(null);
   const [nombreDePlex, setNombreDePlex] = useState(null);
   const [precioUnidadPlex, setPrecioUnidadPlex] = useState(null);
+  const [promoUnidadPlex, setPromoUnidadPlex] = useState(null);
   // El precio de un producto elegido de la lista es el de Plex: no se edita.
   const precioFijo = nombreDePlex !== null && newItemName === nombreDePlex;
   // Con la tilde OB.SOC el descuento es de obra social, no la promo.
@@ -180,6 +181,9 @@ export default function ValidationPanel({
   const precioUnidad = precioFijo ? precioUnidadPlex : null;
   // Campo vacío = 1 caja.
   const nueva = leerCantidad(newItemQuantity || '1');
+  // El % que se va a aplicar: con promo, el de caja o el de la unidad.
+  const descuentoNuevo = !promoVigente ? parseFloat(newItemDiscount) || 0
+    : nueva.unidad ? promoUnidadPlex?.pct ?? 0 : promoVigente.pct;
   const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || precioUnidad > 0);
 
   const cambiarObraSocial = (tildado) => {
@@ -197,6 +201,7 @@ export default function ValidationPanel({
     setEsObraSocial(false);
     setNombreDePlex(p.nombre);
     setPrecioUnidadPlex(p.precioUnidad);
+    setPromoUnidadPlex(mejorPromoUnidad(p));
   };
 
   const escribirNombre = (valor) => {
@@ -235,7 +240,7 @@ export default function ValidationPanel({
       unidad: nueva.unidad,
       unitPrice: precioUnidad,
       discount: Math.min(100, Math.max(0, parseFloat(newItemDiscount) || 0)),
-      ...(promoVigente && { promo: promoVigente.texto }),
+      ...(promoVigente && { promo: promoVigente.texto, promoUnidad: promoUnidadPlex }),
       ...(esObraSocial && parseFloat(newItemDiscount) > 0 && { obraSocial: true })
     }]);
     setNewItemPromo(null);
@@ -800,7 +805,7 @@ export default function ValidationPanel({
                     angosto
                     title={descuentoFijo ? 'Descuento de la promo: tildá OB.SOC para cambiarlo' : 'Descuento (%)'}
                     readOnly={descuentoFijo}
-                    value={descuentoFijo ? redondearPct(newItemPromo.pct) : newItemDiscount}
+                    value={descuentoFijo ? redondearPct(descuentoNuevo) : newItemDiscount}
                     onChange={e => {
                       const raw = e.target.value;
                       if (raw === '') { setNewItemDiscount(''); return; }
@@ -824,7 +829,7 @@ export default function ValidationPanel({
                   </div>
                   </div>
                   {nueva.unidad ? (
-                    <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={promoVigente ? 0 : parseFloat(newItemDiscount) || 0} /></div>
+                    <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={descuentoNuevo} promo={promoVigente} promoUnidad={promoUnidadPlex} /></div>
                   ) : promoVigente && (
                     <div className="col-span-12"><AvisoPromo promo={promoVigente} /></div>
                   )}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ShoppingBag, X, CornerDownLeft } from 'lucide-react';
 import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, AvisoUnidades } from './CamposProducto';
-import BuscadorProducto, { AvisoPromo, mejorPromo, redondearPct } from './BuscadorProducto';
+import BuscadorProducto, { AvisoPromo, mejorPromo, mejorPromoUnidad, redondearPct } from './BuscadorProducto';
 import { leerCantidad, textoCantidad } from './unidades';
 
 // Armador de mensajes: arma UN producto (nombre, precio, cantidad y % de
@@ -37,6 +37,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const [promo, setPromo] = useState(null);
   const [nombreDePlex, setNombreDePlex] = useState(null);
   const [precioUnidadPlex, setPrecioUnidadPlex] = useState(null);
+  const [promoUnidadPlex, setPromoUnidadPlex] = useState(null);
 
   const precioNum = parseFloat(precio);
   const { cantidad: cantidadNum, unidad } = leerCantidad(cantidad);
@@ -46,8 +47,8 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   // Deja de ser "la promo" si el operador cambia el descuento a mano.
   const promoVigente = promo && descuentoNum === promo.pct ? promo : null;
   const precioUnidad = precioFijo ? precioUnidadPlex : null;
-  // Las promos son por caja: a las unidades sueltas no se les aplican.
-  const descuentoFinal = unidad && promoVigente ? 0 : descuentoNum;
+  // Con la promo puesta, a las unidades les toca el % de la promo por unidad.
+  const descuentoFinal = unidad && promoVigente ? promoUnidadPlex?.pct ?? 0 : descuentoNum;
   const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0 && (!unidad || precioUnidad > 0);
 
   const elegirProducto = (p) => {
@@ -58,6 +59,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
     setPromo(mejor);
     setNombreDePlex(p.nombre);
     setPrecioUnidadPlex(p.precioUnidad);
+    setPromoUnidadPlex(mejorPromoUnidad(p));
   };
 
   const escribirNombre = (valor) => {
@@ -123,10 +125,10 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
         </div>
         <div className="flex gap-2">
           <CampoCantidad id="armador-cant" value={cantidad} onChange={setCantidad} title="Cantidad" className="rounded-lg!" />
-          <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} value={descuento} onChange={(e) => setDescuento(e.target.value)} title="% de descuento" className="rounded-lg!" />
+          <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} value={unidad && promoVigente ? redondearPct(descuentoFinal) : descuento} onChange={(e) => setDescuento(e.target.value)} title="% de descuento" className="rounded-lg!" />
         </div>
         {unidad
-          ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} />
+          ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} promo={promoVigente} promoUnidad={promoUnidadPlex} />
           : <AvisoPromo promo={promoVigente} />}
         <button
           type="submit"

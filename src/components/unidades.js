@@ -18,6 +18,7 @@ export const leerCantidad = (texto) => {
 export const textoCantidad = (cantidad, unidad) => (unidad ? `${cantidad} u` : String(cantidad));
 
 // Ítems del carrito: la unidad suelta tiene su propio precio (el de Plex, con
-// el recargo por fraccionar) y las promos son sólo por caja.
+// el recargo por fraccionar). Si el descuento es de una promo, a la unidad le
+// corresponde el de la promo por unidad (o nada, si la promo es sólo por caja).
 export const precioDe = (item) => (item.unidad ? item.unitPrice : item.price);
-export const descuentoDe = (item) => (item.unidad && item.promo !== undefined ? 0 : item.discount);
+export const descuentoDe = (item) => (item.unidad && item.promo !== undefined ? item.promoUnidad?.pct ?? 0 : item.discount);

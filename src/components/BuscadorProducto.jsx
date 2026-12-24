@@ -27,7 +27,8 @@ const textoPromo = (promo) => {
   const valor = promo.precioPromo != null ? pesos(promo.precioPromo) : promo.etiqueta;
   const hasta = promo.vigenteHasta ? ` · hasta el ${promo.vigenteHasta.split('-').reverse().slice(0, 2).join('/')}` : '';
   const condiciones = promo.condiciones?.length ? ` · ${promo.condiciones.join(' · ')}` : '';
-  return `Promo ${valor || promo.nombre}${condiciones}${hasta}`;
+  const porUnidad = promo.precioPromoUnidad > 0 ? ` · por unidad ${pesos(promo.precioPromoUnidad)}` : '';
+  return `Promo ${valor || promo.nombre}${porUnidad}${condiciones}${hasta}`;
 };
 
 export const redondearPct = (pct) => Math.round(pct * 100) / 100;
@@ -43,6 +44,20 @@ export const mejorPromo = (producto) => {
   const hasta = promo.vigenteHasta ? `Vigente hasta el ${promo.vigenteHasta.split('-').reverse().slice(0, 2).join('/')}` : '';
   return {
     pct: Math.round((1 - promo.precioPromo / producto.precio) * 1e6) / 1e4,
+    texto: [...(promo.condiciones || []), hasta].filter(Boolean).join(' · ')
+  };
+};
+
+// Igual que mejorPromo pero para la unidad suelta (puede ser otra promo: los
+// precios fijos y los 2x1 son sólo por caja).
+export const mejorPromoUnidad = (producto) => {
+  const [promo] = (producto.promociones || [])
+    .filter(p => p.precioPromoUnidad > 0 && p.precioPromoUnidad < producto.precioUnidad)
+    .sort((a, b) => a.precioPromoUnidad - b.precioPromoUnidad);
+  if (!promo) return null;
+  const hasta = promo.vigenteHasta ? `Vigente hasta el ${promo.vigenteHasta.split('-').reverse().slice(0, 2).join('/')}` : '';
+  return {
+    pct: Math.round((1 - promo.precioPromoUnidad / producto.precioUnidad) * 1e6) / 1e4,
     texto: [...(promo.condiciones || []), hasta].filter(Boolean).join(' · ')
   };
 };
