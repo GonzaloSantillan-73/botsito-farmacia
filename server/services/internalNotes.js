@@ -20,6 +20,10 @@ export const formatInternalReason = (action, usuario, razon, destino) => {
     const aQuien = destino ? ` a ${destino}` : '';
     return `${origenTexto} le pasó el chat${aQuien} por: ${razonLimpia}`;
   }
+  if (action === 'auto_return') {
+    // Devolución automática (ver devolucionAutomatica.js).
+    return `Devuelto a espera automáticamente: ${origenTexto} ${razonLimpia}`;
+  }
   if (action === 'return') {
     return `${origenTexto} devolvió este chat por: ${razonLimpia}`;
   }

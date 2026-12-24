@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Settings, BarChart3, Sliders, Zap, CalendarClock, Download, Bell, Clock, Store, ShieldCheck, UserCog, CreditCard, Moon, KeyRound, FileText, FlaskConical, Smile, ClipboardList } from 'lucide-react';
 import Accordion from './Accordion';
 import SessionTimeoutPanel from './SessionTimeoutPanel';
+import DevolucionAutoPanel from './DevolucionAutoPanel';
 import ModoPruebaPanel from './ModoPruebaPanel';
 import SaludoPanel from './SaludoPanel';
 import QuickRepliesPanel from './QuickRepliesPanel';
@@ -106,6 +107,10 @@ export default function SettingsModal({ sessionTimeoutMs, sessionPrewarningMs, e
               <div className="space-y-3">
                 <Accordion title="Tiempo de inactividad para cerrar un chat" icon={Clock}>
                   <SessionTimeoutPanel sessionTimeoutMs={sessionTimeoutMs} sessionPrewarningMs={sessionPrewarningMs} esperaRespuestaMs={esperaRespuestaMs} onSave={onSave} />
+                </Accordion>
+
+                <Accordion title="Devolver chats a En espera" icon={Clock}>
+                  <DevolucionAutoPanel />
                 </Accordion>
 
                 <Accordion title="Mensaje de saludo" icon={Smile}>

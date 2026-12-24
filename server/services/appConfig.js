@@ -328,6 +328,33 @@ export const setTiemposAlertas = async ({ intervaloMin, respuestaMin }) => {
   await guardarAjuste(ALERTAS_KEY, tiempos);
 };
 
+// ---- Devolución automática a "En espera" --------------------------------------
+// demoraMin: cuánto puede tardar la sucursal en contestarle al cliente antes de
+// que la consulta vuelva a la cola (0 desactiva). cierreActivo / cierreMargenMin:
+// devolver lo que quedó tomado cuando la sucursal cierra, pasado ese margen
+// (ver devolucionAutomatica.js).
+const DEVOLUCION_KEY = 'devolucion_auto';
+const DEVOLUCION_DEFAULT = { demoraMin: 60, cierreActivo: true, cierreMargenMin: 15 };
+export const MAX_DEMORA_MIN = 720;
+export const MAX_MARGEN_CIERRE_MIN = 240;
+
+export const getDevolucionAuto = async () => {
+  const { data, error } = await supabase.from('app_settings').select('value').eq('key', DEVOLUCION_KEY).maybeSingle();
+  if (error) throw error;
+  return { ...DEVOLUCION_DEFAULT, ...data?.value };
+};
+
+export const setDevolucionAuto = async ({ demoraMin, cierreActivo, cierreMargenMin }) => {
+  const valido = (min, max) => Number.isInteger(min) && min >= 0 && min <= max;
+  if (!valido(demoraMin, MAX_DEMORA_MIN)) {
+    throw new Error(`La demora tiene que ser un número entero de 0 a ${MAX_DEMORA_MIN} minutos.`);
+  }
+  if (!valido(cierreMargenMin, MAX_MARGEN_CIERRE_MIN)) {
+    throw new Error(`El margen después del cierre tiene que ser un número entero de 0 a ${MAX_MARGEN_CIERRE_MIN} minutos.`);
+  }
+  await guardarAjuste(DEVOLUCION_KEY, { demoraMin, cierreActivo: !!cierreActivo, cierreMargenMin });
+};
+
 export const getSonidoAlerta = async () => {
   const { data, error } = await supabase.from('app_settings').select('value').eq('key', SONIDO_KEY).maybeSingle();
   if (error) throw error;

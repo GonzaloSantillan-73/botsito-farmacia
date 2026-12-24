@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-24-devolucion-automatica-a-espera',
+    fecha: '2026-12-24',
+    tipo: 'nuevo',
+    para: 'todos',
+    titulo: 'Chats que vuelven solos a "En espera"',
+    detalle: [
+      'Si la sucursal *no le responde al cliente* a tiempo (60 minutos, se puede cambiar), o si *cierra* y le quedó un chat tomado (con 15 minutos de margen), el chat vuelve a *En espera* para que lo tome otra. El cliente no recibe ningún aviso.',
+      'Los chats con pago confirmado o venta concretada *no se devuelven*. La administración lo configura en *Ajustes de Chat*.'
+    ]
+  },
+  {
     id: '2026-12-24-barra-sin-cortar-numeros',
     fecha: '2026-12-24',
     tipo: 'correccion',

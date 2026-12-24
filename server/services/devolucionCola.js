@@ -10,7 +10,10 @@ import { registrarUltimoTraspaso } from './ultimoTraspaso.js';
 // misma al próximo asesor). Acción directa, sin ningún dato a completar; a
 // propósito, NO se le manda ningún mensaje al cliente: de cara a él, la
 // devolución es completamente silenciosa.
-export const devolverConversacionAEspera = async (conversationId, razon) => {
+// `automatica` la usa devolucionAutomatica.js: sólo devuelve si la consulta
+// sigue en manos de `sucursalEsperada` (mientras tanto pudo derivarse, o haberla
+// devuelto otro proceso del backend). Devuelve null si ya no corresponde.
+export const devolverConversacionAEspera = async (conversationId, razon, { automatica = false, sucursalEsperada = null } = {}) => {
   console.log('🔍 [DEBUG-SERVICE-DEVOLUCIONCOLA] devolverConversacionAEspera() — conversationId:', conversationId, 'razon:', razon);
   try {
     console.log('📡 [DEBUG-SERVICE-DEVOLUCIONCOLA] devolverConversacionAEspera() — SELECT conversations, filtros: { id:', conversationId, '}, columnas: id, sucursal_id, client_lat, client_lng');
@@ -27,6 +30,7 @@ export const devolverConversacionAEspera = async (conversationId, razon) => {
     }
 
     const sucursalQueDevuelve = conv.sucursal_id;
+    if (sucursalEsperada && sucursalQueDevuelve !== sucursalEsperada) return null;
     console.log('🔍 [DEBUG-SERVICE-DEVOLUCIONCOLA] devolverConversacionAEspera() — CAMBIO DE ESTADO — sucursal que devuelve la conversación:', sucursalQueDevuelve, '(estado actual de la conversación pasará de tomada por esta sucursal a "esperando" sin sucursal asignada)');
 
     // Sólo tiene sentido recalcular si en su momento se guardó la ubicación del
@@ -58,7 +62,7 @@ export const devolverConversacionAEspera = async (conversationId, razon) => {
       sucursales_recomendadas: sucursalesRecomendadas,
       devuelta_por_sucursal_id: sucursalQueDevuelve || null
     });
-    const { error: updateError } = await supabase
+    let actualizacion = supabase
       .from('conversations')
       .update({
         status: 'esperando',
@@ -79,12 +83,15 @@ export const devolverConversacionAEspera = async (conversationId, razon) => {
         derivado_por_sucursal_nombre: null
       })
       .eq('id', conversationId);
+    if (sucursalEsperada) actualizacion = actualizacion.eq('sucursal_id', sucursalEsperada);
+    const { data: filas, error: updateError } = await actualizacion.select('id');
     console.log('📡 [DEBUG-SERVICE-DEVOLUCIONCOLA] devolverConversacionAEspera() — resultado UPDATE conversations — error:', updateError);
 
     if (updateError) {
       console.error('❌ [DEBUG-SERVICE-DEVOLUCIONCOLA] devolverConversacionAEspera() — updateError:', updateError);
       throw updateError;
     }
+    if (sucursalEsperada && !filas?.length) return null;
 
     // Marca "Devuelto a espera" para la pestaña Global del admin (no crítico).
     await registrarUltimoTraspaso(conversationId, 'devuelto');
@@ -109,7 +116,7 @@ export const devolverConversacionAEspera = async (conversationId, razon) => {
       .insert({
         conversation_id: conversationId,
         sender_type: 'system',
-        message_text: formatInternalReason('return', sucursalQueDevuelveNombre, razon),
+        message_text: formatInternalReason(automatica ? 'auto_return' : 'return', sucursalQueDevuelveNombre, razon),
         media_type: 'text'
       });
     if (notaError) {

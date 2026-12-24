@@ -11,8 +11,14 @@ const DAY_ABBR = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
 // día), no el inicio del día siguiente — así "17:00 a 00:00" sigue siendo
 // una franja normal que termina al final del día (ver validarFranjasDia en
 // src/lib/horarioSucursal.js, misma regla del lado del frontend).
+// Como toMinutes pero sin log: minutosDesdeCierre la llama miles de veces seguidas.
+const aMinutos = (hhmm) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+
 const finEnMinutos = (fin) => {
-  const m = toMinutes(fin);
+  const m = aMinutos(fin);
   return m === 0 ? 1440 : m;
 };
 
@@ -20,7 +26,7 @@ const finEnMinutos = (fin) => {
 // medianoche: arranca ese día y termina en la madrugada del día siguiente,
 // sin tener que partirla en dos días ni gastar una franja del día siguiente.
 // "00:00" como fin no cuenta como cruce (ver finEnMinutos).
-const cruzaMedianoche = (f) => f.fin !== '00:00' && toMinutes(f.fin) < toMinutes(f.inicio);
+const cruzaMedianoche = (f) => f.fin !== '00:00' && aMinutos(f.fin) < aMinutos(f.inicio);
 
 // Cada día de horarios_dias es { abierta24hs, franjas }: `abierta24hs` es
 // independiente del toggle global de la sucursal (ver estaAbiertaAhora) y
@@ -42,24 +48,15 @@ const franjasValidas = (info) => (Array.isArray(info.franjas) ? info.franjas : [
 // bot (ver getNowInTimezone en scheduleConfig.js). Además de las franjas del
 // día actual, revisa si la franja del día anterior que cruzaba la medianoche
 // sigue vigente (ej. domingo 17:00 a 03:00, consultado el lunes a la 01:00).
-export const estaAbiertaAhora = (sucursal) => {
-  console.log('🔍 [DEBUG-SERVICE-SUCURSALES] estaAbiertaAhora() — parámetros recibidos:', { id: sucursal?.id, nombre: sucursal?.nombre, horarios_dias: sucursal?.horarios_dias, abierta_24hs: sucursal?.abierta_24hs });
+// Si la sucursal atiende en ese día (0 = domingo) y minuto del día.
+const estaAbiertaEn = (sucursal, day, minutes) => {
+  if (sucursal?.abierta_24hs) return true;
 
-  if (sucursal?.abierta_24hs) {
-    console.log('✅ [DEBUG-SERVICE-SUCURSALES] estaAbiertaAhora() — abierta_24hs=true (global), resultado: true');
-    return true;
-  }
-
-  const { day, minutes } = getNowInTimezone();
   const hoy = normalizarDia(sucursal?.horarios_dias?.[String(day)]);
-
-  if (hoy.abierta24hs) {
-    console.log('✅ [DEBUG-SERVICE-SUCURSALES] estaAbiertaAhora() — abierta24hs=true para el día actual (', day, '), resultado: true');
-    return true;
-  }
+  if (hoy.abierta24hs) return true;
 
   const abiertaPorHoy = franjasValidas(hoy).some(f => {
-    const inicio = toMinutes(f.inicio);
+    const inicio = aMinutos(f.inicio);
     // La parte de hoy de una franja que cruza la medianoche va hasta el final del día.
     return cruzaMedianoche(f) ? minutes >= inicio : minutes >= inicio && minutes <= finEnMinutos(f.fin);
   });
@@ -68,11 +65,34 @@ export const estaAbiertaAhora = (sucursal) => {
   // domingo (0) -> sábado (6). Un día anterior 24hs no se extiende: termina
   // a la medianoche.
   const ayer = normalizarDia(sucursal?.horarios_dias?.[String((day + 6) % 7)]);
-  const abiertaPorAyer = !ayer.abierta24hs && franjasValidas(ayer).some(f => cruzaMedianoche(f) && minutes <= toMinutes(f.fin));
+  const abiertaPorAyer = !ayer.abierta24hs && franjasValidas(ayer).some(f => cruzaMedianoche(f) && minutes <= aMinutos(f.fin));
 
-  const resultado = abiertaPorHoy || abiertaPorAyer;
-  console.log('✅ [DEBUG-SERVICE-SUCURSALES] estaAbiertaAhora() — resultado:', resultado, { abiertaPorHoy, abiertaPorAyer });
+  return abiertaPorHoy || abiertaPorAyer;
+};
+
+export const estaAbiertaAhora = (sucursal) => {
+  console.log('🔍 [DEBUG-SERVICE-SUCURSALES] estaAbiertaAhora() — parámetros recibidos:', { id: sucursal?.id, nombre: sucursal?.nombre, horarios_dias: sucursal?.horarios_dias, abierta_24hs: sucursal?.abierta_24hs });
+  const { day, minutes } = getNowInTimezone();
+  const resultado = estaAbiertaEn(sucursal, day, minutes);
+  console.log('✅ [DEBUG-SERVICE-SUCURSALES] estaAbiertaAhora() — resultado:', resultado);
   return resultado;
+};
+
+// Cuántos minutos hace que cerró una sucursal que ahora está cerrada. null si
+// está abierta o si no abrió en los últimos 7 días. `ahora` es lo que devuelve
+// getNowInTimezone (Argentina no tiene horario de verano, así que se puede
+// retroceder minuto a minuto sobre la semana).
+export const minutosDesdeCierre = (sucursal, ahora = getNowInTimezone()) => {
+  const SEMANA = 7 * 1440;
+  const actual = ahora.day * 1440 + ahora.minutes;
+  for (let atras = 0; atras < SEMANA; atras++) {
+    const t = (actual - atras + SEMANA) % SEMANA;
+    if (estaAbiertaEn(sucursal, Math.floor(t / 1440), t % 1440)) {
+      // `atras - 1` porque el último minuto abierto todavía no es "cerrada".
+      return atras === 0 ? null : atras - 1;
+    }
+  }
+  return null;
 };
 
 // Texto del estado de UN día: "Cerrado", "24 hs", o sus franjas ordenadas de

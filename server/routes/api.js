@@ -1,7 +1,7 @@
 import express from 'express';
 import { supabase } from '../supabase.js';
 import { sendWhatsAppMessage } from '../services/whatsapp.js';
-import { getSessionTimeoutMs, setSessionTimeoutMs, MIN_SESSION_TIMEOUT_MS, MAX_SESSION_TIMEOUT_MS, getSessionPrewarningMs, setSessionPrewarningMs, getEsperaRespuestaMs, setEsperaRespuestaMs, MIN_ESPERA_RESPUESTA_MS, MAX_ESPERA_RESPUESTA_MS, getModoPrueba, setModoPrueba, getSaludo, setSaludo, getAlertas, setTiemposAlertas, getSonidoAlerta, setSonidoAlerta, borrarSonidoAlerta, MAX_SONIDO_BYTES } from '../services/appConfig.js';
+import { getSessionTimeoutMs, setSessionTimeoutMs, MIN_SESSION_TIMEOUT_MS, MAX_SESSION_TIMEOUT_MS, getSessionPrewarningMs, setSessionPrewarningMs, getEsperaRespuestaMs, setEsperaRespuestaMs, MIN_ESPERA_RESPUESTA_MS, MAX_ESPERA_RESPUESTA_MS, getModoPrueba, setModoPrueba, getSaludo, setSaludo, getAlertas, setTiemposAlertas, getSonidoAlerta, setSonidoAlerta, borrarSonidoAlerta, MAX_SONIDO_BYTES, getDevolucionAuto, setDevolucionAuto } from '../services/appConfig.js';
 import { finalizarConversacion } from '../services/ratingSurvey.js';
 import { devolverConversacionAEspera } from '../services/devolucionCola.js';
 import { tomarConsulta } from '../services/tomaConsulta.js';
@@ -708,6 +708,22 @@ const responderAlertas = async (res, accion) => {
     res.status(400).json({ error: error.message || 'No se pudo guardar la configuración de alertas.' });
   }
 };
+
+// Devolución automática a "En espera" (ver devolucionAutomatica.js): sólo admin.
+const responderDevolucionAuto = async (res, accion) => {
+  try {
+    await accion?.();
+    res.status(200).json(await getDevolucionAuto());
+  } catch (error) {
+    console.error('❌ [DEBUG-ROUTES-API] Error en /devolucion-automatica:', error.message);
+    res.status(400).json({ error: error.message || 'No se pudo guardar la devolución automática.' });
+  }
+};
+
+router.get('/devolucion-automatica', requireAuth, requireAdminRole, (_req, res) => responderDevolucionAuto(res));
+
+router.put('/devolucion-automatica', requireAuth, requireAdminRole, (req, res) =>
+  responderDevolucionAuto(res, () => setDevolucionAuto(req.body || {})));
 
 router.get('/alertas', requireAuth, (_req, res) => responderAlertas(res));
 

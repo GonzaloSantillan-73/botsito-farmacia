@@ -3,6 +3,7 @@ import { TERMINAL_STATUSES, fueTomadaPorSucursal } from './sessionManager.js';
 import { getSessionTimeoutMs, getSessionPrewarningMs, getEsperaRespuestaMs, getModoPrueba, tiemposDeCierrePara } from './appConfig.js';
 import { finalizarConversacion } from './ratingSurvey.js';
 import { enviarMensajeBot, pedirNombresPendientes, derivarMenusPendientes } from './bot.js';
+import { devolverConsultasAutomaticamente } from './devolucionAutomatica.js';
 
 // Cota máxima entre chequeos cuando no hay nada por vencer todavía (para detectar
 // conversaciones nuevas creadas después del último chequeo). También es el peor
@@ -244,6 +245,10 @@ const programarProximoChequeo = () => {
   // Consultas que esperaban el menú de la versión anterior del bot (ver derivarMenusPendientes).
   derivarMenusPendientes()
     .catch(err => console.error('❌ [DEBUG-SERVICE-SESSIONEXPIRYCHECKER] programarProximoChequeo() — error en derivarMenusPendientes:', err?.message, err?.stack));
+  // Consultas tomadas que tienen que volver a "En espera" (sucursal cerrada o
+  // sin responder). Independiente del chequeo de expiración.
+  devolverConsultasAutomaticamente()
+    .catch(err => console.error('❌ [DEBUG-SERVICE-SESSIONEXPIRYCHECKER] programarProximoChequeo() — error en devolverConsultasAutomaticamente:', err?.message, err?.stack));
   checkExpiredSessions()
     .catch(err => {
       console.error('❌ [DEBUG-SERVICE-SESSIONEXPIRYCHECKER] programarProximoChequeo() — error en el ciclo de chequeo:', err?.message, err?.stack);
