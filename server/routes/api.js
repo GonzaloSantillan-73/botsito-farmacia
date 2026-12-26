@@ -20,7 +20,7 @@ import { resolverNombresPorTelefono } from '../services/clientes.js';
 import { extraerCoordenadasDeUrl } from '../services/mapsLocation.js';
 import { extraerLinkReceta } from '../services/linkReceta.js';
 import { requireAuth, requireAdminRole, blockAdminRole } from './adminAuth.js';
-import { buscarProductos } from '../services/apiPrecios.js';
+import { buscarProductos, stockPorProducto } from '../services/apiPrecios.js';
 
 const router = express.Router();
 
@@ -481,6 +481,29 @@ router.get('/productos/buscar', requireAuth, async (req, res) => {
     res.json(await buscarProductos(req.query.q));
   } catch (error) {
     console.error('[API] Error buscando productos:', error.message);
+    res.status(502).json({ error: error.message });
+  }
+});
+
+// Qué sucursales del CRM tienen los productos del carrito (sólo consulta). Las
+// que no tienen cargado su ID de Plex no se pueden cruzar: van aparte.
+router.post('/productos/stock', requireAuth, async (req, res) => {
+  try {
+    const [stock, sucursales] = await Promise.all([stockPorProducto(req.body?.ids), getSucursalesActivas()]);
+    res.json({
+      sinPlex: sucursales.filter(s => !s.plex_sucursal_id).map(s => s.nombre),
+      sucursales: sucursales.filter(s => s.plex_sucursal_id).map(s => ({
+        id: s.id,
+        nombre: s.nombre,
+        abierta_ahora: estaAbiertaAhora(s),
+        stock: Object.fromEntries(Object.entries(stock).map(([productoId, lista]) => {
+          const fila = lista.find(f => Number(f.sucursalId) === Number(s.plex_sucursal_id));
+          return [productoId, { cajas: fila?.cajas || 0, sueltas: fila?.unidadesSueltas || 0 }];
+        }))
+      }))
+    });
+  } catch (error) {
+    console.error('[API] Error consultando stock:', error.message);
     res.status(502).json({ error: error.message });
   }
 });

@@ -1117,6 +1117,7 @@ function App() {
 
       {activeConversation && (
         <ValidationPanel
+          onEnviarPendiente={bandeja.enviarPendiente}
           activeConversation={activeConversation}
           activePrescription={activePrescription}
           prescriptionObraSocial={prescriptionObraSocial}

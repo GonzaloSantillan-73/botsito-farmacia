@@ -1,7 +1,8 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
-import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator, ShoppingCart, Trash2, Plus, Send, ChevronDown, ChevronUp, Truck, UserCircle, IdCard, HeartPulse, Pencil, Save, X, Loader2, CalendarClock, Eraser, MapPin, ExternalLink } from 'lucide-react';
+import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator, ShoppingCart, Trash2, Plus, Send, ChevronDown, ChevronUp, Truck, UserCircle, IdCard, HeartPulse, Pencil, Save, X, Loader2, CalendarClock, Eraser, MapPin, ExternalLink, Store } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { adminFetch } from '../lib/adminAuth';
+import { adminFetch, getStaffSucursalId } from '../lib/adminAuth';
+import StockSucursalesModal from './StockSucursalesModal';
 import { formatPhone } from '../lib/formatPhone';
 import ClientNotesPanel from './ClientNotesPanel';
 import { confirmDialog, alertDialog } from '../lib/dialogService';
@@ -36,8 +37,12 @@ export default function ValidationPanel({
   onCloseMobile,
   // true = el chat se abrió desde el Directorio de Clientes: arriba se
   // muestran los datos de la consulta (inicio, demora, venta, etc.).
-  mostrarDatosConsulta = false
+  mostrarDatosConsulta = false,
+  // Manda lo que esté por salir antes de derivar (igual que en el chat).
+  onEnviarPendiente
 }) {
+  // Renglones que se están consultando en la ventana de stock (null = cerrada).
+  const [itemsStock, setItemsStock] = useState(null);
   const [showRejectOptions, setShowRejectOptions] = useState(false);
   const [rejectReason, setRejectReason] = useState('Ilegible');
   const [isClientDataOpen, setIsClientDataOpen] = useState(false);
@@ -195,7 +200,10 @@ export default function ValidationPanel({
     if (!tildado && newItemPromo) setNewItemDiscount(String(newItemPromo.pct));
   };
 
+  const [productoPlex, setProductoPlex] = useState(null);
+
   const elegirProducto = (p) => {
+    setProductoPlex({ plexId: p.id, porCaja: p.unidadesPorCaja });
     const mejor = mejorPromo(p);
     setNewItemName(p.nombre);
     setNewItemPrice(String(p.precio));
@@ -243,6 +251,8 @@ export default function ValidationPanel({
       quantity: nueva.cantidad,
       unidad: nueva.unidad,
       unitPrice: precioUnidad,
+      // Sólo si sigue siendo el producto de la lista: con él se consulta el stock.
+      ...(precioFijo && productoPlex),
       ...(combo && { combo }),
       ...(esObraSocial && { soloCaja: true }),
       discount: Math.min(100, Math.max(0, parseFloat(newItemDiscount) || 0)),
@@ -338,6 +348,16 @@ export default function ValidationPanel({
   // misma conversación: si el cliente quiere algo más, es un pedido nuevo y
   // aparte (nueva conversación), no algo que se pueda sumar a lo ya cobrado.
   const pagoConfirmado = activeConversation?.payment_status === 'confirmado';
+
+  const derivarDesdeStock = async (sucursalId) => {
+    await onEnviarPendiente?.();
+    const res = await adminFetch(`/api/conversations/${activeConversation.id}/derivar`, {
+      method: 'POST',
+      body: JSON.stringify({ sucursalId })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'No se pudo derivar la consulta.');
+  };
 
   const handleSendQuote = async () => {
     if (quoteItems.length === 0 || enviandoCotizacion) return;
@@ -451,6 +471,14 @@ export default function ValidationPanel({
   return (
     <div ref={panelRef} className={`${showMobile ? 'fixed inset-0 z-40 flex' : 'hidden'} md:relative md:inset-auto md:z-10 md:flex w-full md:min-w-(--ancho-minimo) ${anchoPanel ? 'md:w-(--ancho-panel) md:max-w-[50vw] md:shrink-0' : 'md:w-1/4 md:max-w-sm'} @container bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 flex-col shadow-sm overflow-hidden`} style={{ '--ancho-minimo': `${anchoMinimo}px`, ...(anchoPanel && { '--ancho-panel': `${anchoPanel}px` }) }}>
       <TiradorAncho onCambiar={setAnchoPanel} />
+      {itemsStock && (
+        <StockSucursalesModal
+          items={itemsStock}
+          miSucursalId={getStaffSucursalId()}
+          onDerivar={activeConversation?.sucursal_id ? derivarDesdeStock : undefined}
+          onClose={() => setItemsStock(null)}
+        />
+      )}
       <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800 shrink-0">
         <span className="text-sm font-bold text-gray-700 dark:text-gray-300">Ficha del cliente</span>
         <button onClick={() => { onCloseMobile && onCloseMobile(); }} className="p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors">
@@ -859,6 +887,11 @@ export default function ValidationPanel({
                             <span className="font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
                               ${(precioDe(item) * item.quantity * (1 - descuentoDe(item) / 100)).toFixed(2)}
                             </span>
+                            {item.plexId && (
+                              <button onClick={() => setItemsStock([item])} title="Ver qué sucursales lo tienen" className="text-teal-600 hover:text-teal-700 dark:text-teal-400 transition-colors">
+                                <Store size={16} />
+                              </button>
+                            )}
                             <button onClick={() => handleRemoveQuoteItem(item.id)} className="text-red-400 hover:text-red-600 transition-colors">
                               <Trash2 size={16} />
                             </button>
@@ -867,6 +900,16 @@ export default function ValidationPanel({
                       </div>
                     ))}
                   </div>
+                )}
+
+                {quoteItems.some(item => item.plexId) && (
+                  <button
+                    type="button"
+                    onClick={() => setItemsStock(quoteItems)}
+                    className="w-full flex items-center justify-center gap-2 p-2 rounded-lg text-sm font-medium border border-teal-600 text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950 transition-colors"
+                  >
+                    <Store size={16} /> ¿Qué sucursales lo tienen?
+                  </button>
                 )}
 
                 {/* Totales */}

@@ -59,6 +59,18 @@ export const buscarProductos = async (texto) => {
   return { resultados, hayMas };
 };
 
+// Stock por sucursal de varios productos (una consulta por producto). La API
+// sólo devuelve las sucursales que tienen algo.
+const MAXIMO_PRODUCTOS = 20;
+
+export const stockPorProducto = async (ids) => {
+  const unicos = [...new Set((Array.isArray(ids) ? ids : []).map(String))].filter(id => /^\d{1,20}$/.test(id));
+  if (unicos.length === 0) throw new Error('No hay productos de Plex para consultar.');
+  if (unicos.length > MAXIMO_PRODUCTOS) throw new Error(`Se pueden consultar hasta ${MAXIMO_PRODUCTOS} productos a la vez.`);
+  const detalles = await Promise.all(unicos.map(id => consultar(`/productos/${id}/stock`)));
+  return Object.fromEntries(unicos.map((id, i) => [id, detalles[i].sucursales || []]));
+};
+
 // La API no tiene un listado de sucursales: la única forma de conocer un ID y
 // su nombre es mirar el detalle de stock de algún producto. Se consultan
 // productos de mucha rotación (los que están en más sucursales) hasta
