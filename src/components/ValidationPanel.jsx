@@ -3,6 +3,7 @@ import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator
 import { supabase } from '../lib/supabase';
 import { adminFetch, getStaffSucursalId } from '../lib/adminAuth';
 import StockSucursalesModal from './StockSucursalesModal';
+import { armarBorrador, leerBorrador } from './borradorCotizador';
 import { formatPhone } from '../lib/formatPhone';
 import ClientNotesPanel from './ClientNotesPanel';
 import { confirmDialog, alertDialog } from '../lib/dialogService';
@@ -292,15 +293,15 @@ export default function ValidationPanel({
   // borrador que el efecto de "cargar" acaba de leer para esta conversación.
   const skipNextDraftSaveRef = React.useRef(true);
 
-  // Los ítems del cotizador se guardan por conversación (cotizador_draft,
-  // ver conversations_cotizador_draft.sql) y se recargan acá: si el chat se
-  // devuelve a la cola de espera y otra sucursal lo toma, no tiene que volver
-  // a cargar los mismos productos desde cero. El costo de envío y el resto
-  // del formulario, en cambio, son siempre locales a esta apertura: cada
-  // sucursal tiene su propia tarifa/ubicación, así que arrancan en blanco.
+  // Los ítems del cotizador y el costo de envío se guardan por conversación
+  // (cotizador_draft, ver conversations_cotizador_draft.sql) y se recargan acá:
+  // al cambiar de chat o recargar la página siguen como estaban. Si el chat lo
+  // toma otra sucursal, los productos quedan pero el envío arranca vacío. El
+  // resto del formulario es local a esta apertura.
   React.useEffect(() => {
-    setQuoteItems(activeConversation?.cotizador_draft || []);
-    setShippingCost('');
+    const borrador = leerBorrador(activeConversation?.cotizador_draft, activeConversation?.sucursal_id);
+    setQuoteItems(borrador.items);
+    setShippingCost(borrador.envio);
     setNewItemName('');
     setNewItemPrice('');
     setNewItemQuantity('1');
@@ -309,24 +310,24 @@ export default function ValidationPanel({
     setEsObraSocial(false);
     skipNextDraftSaveRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeConversation?.id]);
+  }, [activeConversation?.id, activeConversation?.sucursal_id]);
 
   // Autoguarda el borrador del cotizador cada vez que cambia (agregar/quitar/
-  // editar cantidad, o limpiarlo), para que sobreviva a una devolución a la
-  // cola + toma por otra sucursal sin depender de que alguien se acuerde de
-  // guardarlo a mano en ese momento puntual.
+  // editar cantidad o envío, o limpiarlo), sin depender de que alguien se
+  // acuerde de guardarlo a mano.
   React.useEffect(() => {
     if (skipNextDraftSaveRef.current) {
       skipNextDraftSaveRef.current = false;
       return;
     }
     if (!activeConversation?.id) return;
-    supabase.from('conversations').update({ cotizador_draft: quoteItems }).eq('id', activeConversation.id)
+    const borrador = armarBorrador(quoteItems, shippingCost, activeConversation.sucursal_id);
+    supabase.from('conversations').update({ cotizador_draft: borrador }).eq('id', activeConversation.id)
       .then(({ error }) => {
         if (error) console.error('❌ [DEBUG-COMPONENT-ValidationPanel] Error guardando el borrador del cotizador:', error);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteItems]);
+  }, [quoteItems, shippingCost]);
 
   // El cotizador NO se vacía solo al enviar (ver handleSendQuote): así el
   // operador puede seguir sumando o corrigiendo ítems del mismo pedido sin
