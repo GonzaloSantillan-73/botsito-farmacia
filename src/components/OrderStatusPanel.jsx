@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, CheckCircle2, PackageSearch, Truck, AlertTriangle } from 'lucide-react';
+import { CreditCard, CheckCircle2, Truck, AlertTriangle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { adminFetch } from '../lib/adminAuth';
 
@@ -11,7 +11,6 @@ const ESTADOS_CERRADOS = ['finalizada', 'resolved', 'rejected'];
 const PASOS = [
   { key: 'alias', label: 'Enviar Alias', icon: CreditCard, campo: 'payment_status', valor: 'pendiente', shortcut: '/alias' },
   { key: 'pagook', label: 'Pago confirmado', icon: CheckCircle2, campo: 'payment_status', valor: 'confirmado', shortcut: '/pagook' },
-  { key: 'armando', label: 'Armando pedido', icon: PackageSearch, campo: 'order_status', valor: 'armando', shortcut: '/armando' },
   { key: 'enviado', label: 'Envío realizado', icon: Truck, campo: 'order_status', valor: 'enviado', shortcut: '/enviado' }
 ];
 
@@ -21,7 +20,6 @@ const PASOS = [
 const MENSAJES_DEFAULT = {
   '/alias': 'Para confirmar tu pedido, podés transferir a nuestro Alias: FARMACIA.PAGO. Cuando hagas la transferencia, envianos el comprobante por acá. 🙂',
   '/pagook': '✅ ¡Recibimos tu pago! Ya estamos preparando tu pedido.',
-  '/armando': '📦 Estamos armando tu pedido. Te avisamos apenas esté listo para el envío.',
   '/enviado': '🚚 ¡Tu pedido ya salió! En breve debería llegar a tu domicilio.',
   '/demora': '⚠️ Puede que tu pedido demore un poco más de lo esperado. Ante cualquier inconveniente, escribinos por acá y te ayudamos enseguida.'
 };
@@ -152,8 +150,8 @@ export default function OrderStatusPanel({ activeConversation, handleSendMessage
               const activo = activeConversation[paso.campo] === paso.valor;
               return (
                 // Número de paso arriba de cada botón, para que el operador
-                // siga el orden (alias → pago → armado → envío).
-                <div key={paso.key} className="flex flex-col gap-1">
+                // siga el orden (alias → pago → envío).
+                <div key={paso.key} className={`flex flex-col gap-1 ${paso.key === 'enviado' ? 'col-span-2' : ''}`}>
                   <span className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 text-center">
                     Paso {i + 1}
                   </span>
