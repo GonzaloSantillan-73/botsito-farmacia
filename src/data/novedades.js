@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-26-sucursal-plex-select',
+    fecha: '2026-12-26',
+    tipo: 'mejora',
+    para: 'admin',
+    titulo: 'La sucursal de Plex se elige de una lista',
+    detalle: [
+      'En la configuración de cada sucursal ya no hay que escribir el ID de Plex: se elige por nombre.'
+    ]
+  },
+  {
     id: '2026-12-26-stock-por-sucursal',
     fecha: '2026-12-26',
     tipo: 'nuevo',

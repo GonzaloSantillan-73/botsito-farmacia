@@ -71,53 +71,32 @@ export const stockPorProducto = async (ids) => {
   return Object.fromEntries(unicos.map((id, i) => [id, detalles[i].sucursales || []]));
 };
 
-// La API no tiene un listado de sucursales: la única forma de conocer un ID y
-// su nombre es mirar el detalle de stock de algún producto. Se consultan
-// productos de mucha rotación (los que están en más sucursales) hasta
-// encontrar el ID buscado, y se recuerda lo visto para no repetir consultas.
+// La API no tiene un listado de sucursales: la única forma de conocer los ID y
+// sus nombres es juntar los que aparecen en el detalle de stock de productos de
+// mucha rotación (los que están en más sucursales).
 const BUSQUEDAS = ['ibuprofeno', 'paracetamol', 'alcohol'];
 const PRODUCTOS_POR_BUSQUEDA = 3;
 const VIGENCIA_CACHE_MS = 10 * 60 * 1000;
 
-let cache = { sucursales: new Map(), desde: 0 };
+let cache = { lista: null, desde: 0 };
 
-export const verificarSucursalPlex = async (plexSucursalId) => {
-  const id = Number(plexSucursalId);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new Error('El ID de sucursal de Plex tiene que ser un número entero.');
-  }
-
-  if (Date.now() - cache.desde > VIGENCIA_CACHE_MS) {
-    cache = { sucursales: new Map(), desde: Date.now() };
-  }
-  const { sucursales } = cache;
-
-  // Siempre hay al menos una consulta en vivo cuando el ID ya estaba en
-  // memoria: "conexión exitosa" tiene que reflejar que la API responde ahora.
-  if (sucursales.has(id)) {
+export const listarSucursalesPlex = async () => {
+  // Con la lista en memoria igual se consulta en vivo: "conexión exitosa"
+  // tiene que reflejar que la API responde ahora.
+  if (cache.lista && Date.now() - cache.desde < VIGENCIA_CACHE_MS) {
     await consultar('/salud');
-  } else {
-    for (const texto of BUSQUEDAS) {
-      const { resultados = [] } = await consultar(`/productos?q=${encodeURIComponent(texto)}`);
-      const masDifundidos = resultados
-        .filter(p => p.stock?.sucursalesConStock > 0)
-        .sort((a, b) => b.stock.sucursalesConStock - a.stock.sucursalesConStock)
-        .slice(0, PRODUCTOS_POR_BUSQUEDA);
-
-      for (const producto of masDifundidos) {
-        const detalle = await consultar(`/productos/${encodeURIComponent(producto.id)}/stock`);
-        for (const s of detalle.sucursales || []) sucursales.set(Number(s.sucursalId), s.sucursal);
-        if (sucursales.has(id)) break;
-      }
-      if (sucursales.has(id)) break;
-    }
+    return cache.lista;
   }
 
-  return {
-    encontrada: sucursales.has(id),
-    nombre: sucursales.get(id) || null,
-    conocidas: [...sucursales]
-      .map(([sucursalId, nombre]) => ({ id: sucursalId, nombre }))
-      .sort((a, b) => a.id - b.id)
-  };
+  const busquedas = await Promise.all(BUSQUEDAS.map(texto => consultar(`/productos?q=${encodeURIComponent(texto)}`)));
+  const productos = busquedas.flatMap(({ resultados = [] }) => resultados
+    .filter(p => p.stock?.sucursalesConStock > 0)
+    .sort((a, b) => b.stock.sucursalesConStock - a.stock.sucursalesConStock)
+    .slice(0, PRODUCTOS_POR_BUSQUEDA));
+  const detalles = await Promise.all(productos.map(p => consultar(`/productos/${encodeURIComponent(p.id)}/stock`)));
+
+  const nombres = new Map(detalles.flatMap(d => d.sucursales || []).map(s => [Number(s.sucursalId), s.sucursal]));
+  const lista = [...nombres].map(([id, nombre]) => ({ id, nombre })).sort((a, b) => a.id - b.id);
+  cache = { lista, desde: Date.now() };
+  return lista;
 };

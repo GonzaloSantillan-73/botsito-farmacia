@@ -2,7 +2,7 @@ import express from 'express';
 import { requireAuth, requireAdminRole } from './adminAuth.js';
 import { crearEmpleadoParaSucursal, actualizarEmpleado, eliminarEmpleado } from '../services/staffAuth.js';
 import { listarSucursales, crearSucursal, actualizarSucursal, eliminarSucursal, actualizarEstadoSucursal } from '../services/sucursalesAdmin.js';
-import { verificarSucursalPlex } from '../services/apiPrecios.js';
+import { listarSucursalesPlex } from '../services/apiPrecios.js';
 
 const router = express.Router();
 
@@ -104,12 +104,12 @@ router.delete('/:id', async (req, res) => {
 
 // Sucursales propias (dirección, maps, whatsapp, horario, empleados) para el
 // panel de administración. Ya no dependen de ningún catálogo externo.
-// Comprueba contra la API de precios que un ID de sucursal de Plex exista.
-router.get('/plex/sucursales/:plexId', async (req, res) => {
+// Sucursales de Plex (ID y nombre) para elegir en la configuración.
+router.get('/plex/sucursales', async (req, res) => {
   try {
-    res.json(await verificarSucursalPlex(req.params.plexId));
+    res.json({ sucursales: await listarSucursalesPlex() });
   } catch (error) {
-    console.error('[STAFF] Error verificando sucursal de Plex:', error.message);
+    console.error('[STAFF] Error listando sucursales de Plex:', error.message);
     res.status(502).json({ error: error.message });
   }
 });

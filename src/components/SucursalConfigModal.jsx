@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Check, Loader2, Trash2, KeyRound } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
@@ -21,28 +21,36 @@ export default function SucursalConfigModal({ sucursal, onClose, onSaved }) {
   const [googleMapsUrl, setGoogleMapsUrl] = useState(sucursal?.google_maps_url || '');
   const plexIdGuardado = String(sucursal?.plex_sucursal_id ?? '');
   const [plexId, setPlexId] = useState(plexIdGuardado);
-  const [probandoPlex, setProbandoPlex] = useState(false);
-  const [resultadoPlex, setResultadoPlex] = useState(null);
+  // null = cargando.
+  const [sucursalesPlex, setSucursalesPlex] = useState(null);
+  const [errorPlex, setErrorPlex] = useState('');
+  const [intentoPlex, setIntentoPlex] = useState(0);
   const [username, setUsername] = useState(empleadoPrincipal?.username || '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const probarPlex = async () => {
-    setProbandoPlex(true);
-    setResultadoPlex(null);
-    try {
-      const res = await adminFetch(`/api/admin/staff/plex/sucursales/${encodeURIComponent(plexId)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'No se pudo probar la conexión.');
-      setResultadoPlex(data);
-    } catch (err) {
-      setResultadoPlex({ error: err.message || 'No se pudo probar la conexión.' });
-    } finally {
-      setProbandoPlex(false);
-    }
-  };
+  useEffect(() => {
+    let vigente = true;
+    setSucursalesPlex(null);
+    setErrorPlex('');
+    (async () => {
+      try {
+        const res = await adminFetch('/api/admin/staff/plex/sucursales');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        if (vigente) setSucursalesPlex(data.sucursales || []);
+      } catch (err) {
+        if (!vigente) return;
+        setSucursalesPlex([]);
+        setErrorPlex(err.message || 'No se pudo conectar con Plex.');
+      }
+    })();
+    return () => { vigente = false; };
+  }, [intentoPlex]);
+
+  const elegidaPlex = sucursalesPlex?.find(s => String(s.id) === plexId);
 
   const handleGuardar = async () => {
 
@@ -193,41 +201,28 @@ export default function SucursalConfigModal({ sucursal, onClose, onSaved }) {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">ID de sucursal en Plex</label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={plexId}
-                  onChange={(e) => { setPlexId(e.target.value.replace(/\D/g, '')); setResultadoPlex(null); }}
-                  placeholder="Ej.: 15"
-                  className="flex-1 min-w-0 px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
-                />
-                <button
-                  type="button"
-                  onClick={probarPlex}
-                  disabled={!plexId || probandoPlex}
-                  className="flex items-center gap-1.5 shrink-0 px-3 py-2 rounded-lg text-xs font-medium border border-teal-600 text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950 disabled:opacity-50"
-                >
-                  {probandoPlex && <Loader2 size={13} className="animate-spin" />}
-                  Probar conexión
-                </button>
-              </div>
+              <label htmlFor="sucursal-plex" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Sucursal en Plex</label>
+              <select
+                id="sucursal-plex"
+                value={plexId}
+                onChange={(e) => { setPlexId(e.target.value); }}
+                disabled={sucursalesPlex === null}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 disabled:opacity-60"
+              >
+                <option value="">{sucursalesPlex === null ? 'Consultando Plex...' : 'Sin vincular'}</option>
+                {/* El ID guardado se conserva aunque Plex no lo liste ahora. */}
+                {plexId && !elegidaPlex && <option value={plexId}>ID {plexId}</option>}
+                {sucursalesPlex?.map(s => <option key={s.id} value={s.id}>{s.id}: {s.nombre}</option>)}
+              </select>
               <div aria-live="polite" className="text-xs mt-1">
-                {resultadoPlex?.encontrada && (
-                  <p className="text-emerald-700 dark:text-emerald-400">Conexión a Plex exitosa: {resultadoPlex.nombre}</p>
+                {elegidaPlex && (
+                  <p className="text-emerald-700 dark:text-emerald-400">Conexión a Plex exitosa: {elegidaPlex.nombre}</p>
                 )}
-                {resultadoPlex?.encontrada === false && (
-                  <div className="text-amber-700 dark:text-amber-400">
-                    <p>Plex responde, pero no encontramos la sucursal {plexId}. Revisá el ID.</p>
-                    {resultadoPlex.conocidas.length > 0 && (
-                      <ul className="mt-1 max-h-28 overflow-y-auto scrollbar-thin text-gray-500 dark:text-gray-400">
-                        {resultadoPlex.conocidas.map(s => <li key={s.id}>{s.id}: {s.nombre}</li>)}
-                      </ul>
-                    )}
-                  </div>
+                {errorPlex && (
+                  <p className="text-rose-600 dark:text-rose-400">
+                    {errorPlex} <button type="button" onClick={() => setIntentoPlex(n => n + 1)} className="underline font-medium">Reintentar</button>
+                  </p>
                 )}
-                {resultadoPlex?.error && <p className="text-rose-600 dark:text-rose-400">{resultadoPlex.error}</p>}
               </div>
             </div>
 
