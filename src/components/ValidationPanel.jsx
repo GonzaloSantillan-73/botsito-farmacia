@@ -1,5 +1,5 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
-import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator, ShoppingCart, Trash2, Plus, Send, ChevronDown, ChevronUp, Truck, UserCircle, IdCard, HeartPulse, Pencil, Save, X, Loader2, CalendarClock, Eraser, MapPin, ExternalLink, Store } from 'lucide-react';
+import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator, ShoppingCart, Trash2, Plus, Send, ChevronDown, ChevronUp, UserCircle, IdCard, HeartPulse, Pencil, Save, X, Loader2, CalendarClock, Eraser, MapPin, ExternalLink, Store } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { adminFetch, getStaffSucursalId } from '../lib/adminAuth';
 import StockSucursalesModal from './StockSucursalesModal';
@@ -928,7 +928,7 @@ export default function ValidationPanel({
                     <div className="flex justify-between items-center text-gray-600 dark:text-gray-400 py-1">
                       <span>Costo de Envío:</span>
                       {envioGratis ? (
-                        <span className="text-green-600 dark:text-green-400 font-medium">Bonificado</span>
+                        <span className="text-green-600 dark:text-green-400 font-medium">Envío gratis</span>
                       ) : (
                         <div className="flex items-center gap-1 w-24">
                           <span className="text-gray-500">$</span>
@@ -951,13 +951,6 @@ export default function ValidationPanel({
                       <span>Total:</span>
                       <span>${total.toFixed(2)}</span>
                     </div>
-
-                    {envioGratis && (
-                      <div className="flex items-center gap-2 text-xs font-medium rounded-lg px-3 py-2 mt-2 bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400">
-                        <Truck size={14} className="shrink-0" />
-                        ¡Envío gratis! Supera los ${FREE_SHIPPING_THRESHOLD.toLocaleString('es-AR')}.
-                      </div>
-                    )}
 
                     {errorCotizacion && <p className="text-xs text-rose-600 dark:text-rose-400 mt-2">{errorCotizacion}</p>}
 
