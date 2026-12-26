@@ -12,7 +12,8 @@ const GRUPOS = [
 ];
 
 // Qué sucursales tienen los productos del carrito (o uno solo). Se consulta a
-// Plex al abrir. Con onDerivar, cada sucursal se puede elegir como destino.
+// Plex al abrir. Con onDerivar, cada sucursal se puede elegir como destino
+// (la confirmación avisa qué le falta o no se pudo consultar).
 export default function StockSucursalesModal({ items, miSucursalId, onDerivar, onClose }) {
   const [pedido] = useState(() => pedidoPorProducto(items));
   const aMano = items.filter(i => !i.plexId).map(i => i.name);
@@ -37,7 +38,12 @@ export default function StockSucursalesModal({ items, miSucursalId, onDerivar, o
   }, [pedido]);
 
   const derivar = async (sucursal) => {
-    if (!(await confirmDialog(`¿Derivar esta consulta a ${sucursal.nombre}?`, { confirmText: 'Derivar' }))) return;
+    const avisos = [
+      sucursal.faltan.length > 0 && `Le falta:\n${sucursal.faltan.map(p => `• ${p.nombre} (pide ${textoPedido(p)}, ${textoHay(sucursal.stock[p.plexId])})`).join('\n')}`,
+      aMano.length > 0 && `No se verificó (cargado a mano):\n${aMano.map(n => `• ${n}`).join('\n')}`
+    ].filter(Boolean);
+    const mensaje = [`¿Derivar esta consulta a ${sucursal.nombre}?`, ...avisos].join('\n\n');
+    if (!(await confirmDialog(mensaje, { confirmText: 'Derivar' }))) return;
     setDerivando(sucursal.id);
     setError('');
     try {

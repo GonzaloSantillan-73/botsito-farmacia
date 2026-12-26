@@ -475,7 +475,9 @@ export default function ValidationPanel({
         <StockSucursalesModal
           items={itemsStock}
           miSucursalId={getStaffSucursalId()}
-          onDerivar={activeConversation?.sucursal_id ? derivarDesdeStock : undefined}
+          // Solo se deriva mirando el carrito entero: con un producto suelto de
+          // un carrito más grande, la sucursal podría no tener el resto.
+          onDerivar={activeConversation?.sucursal_id && itemsStock.length === quoteItems.length ? derivarDesdeStock : undefined}
           onClose={() => setItemsStock(null)}
         />
       )}
