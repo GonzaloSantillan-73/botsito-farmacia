@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-28-motivos-a-la-vista',
+    fecha: '2026-12-28',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Motivos a la vista al finalizar',
+    detalle: [
+      'Al finalizar una consulta por *Otra razón*, ahora se ven todos los motivos en una lista y se elige con un clic.'
+    ]
+  },
+  {
     id: '2026-12-28-atajo-carrito',
     fecha: '2026-12-28',
     tipo: 'mejora',
