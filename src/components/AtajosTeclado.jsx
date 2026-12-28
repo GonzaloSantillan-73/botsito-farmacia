@@ -15,6 +15,7 @@ const ATAJOS_ALT = {
   KeyN: 'novedades',
   KeyO: 'configuracion',
   KeyM: 'mensaje',
+  KeyB: 'carrito',
   KeyP: 'respuestas',
   KeyK: 'armador',
   KeyA: 'adjuntar',
@@ -66,6 +67,7 @@ const AYUDA = [
   {
     titulo: 'Con un chat abierto',
     filas: [
+      [['Alt + B'], 'Ir al Carrito a buscar un producto'],
       [['Alt + Y'], 'Tomar la consulta'],
       [['Alt + U'], 'Derivar o devolver a la espera'],
       [['Alt + X'], 'Finalizar la consulta'],
@@ -220,7 +222,8 @@ export default function AtajosTeclado() {
         if (e.repeat) return;
         const elemento = porAtajo(nombre);
         if (!elemento) return;
-        if (nombre === 'mensaje') {
+        // Los campos de texto se enfocan; el resto son botones.
+        if (nombre === 'mensaje' || nombre === 'carrito') {
           elemento.focus();
           return;
         }

@@ -809,6 +809,8 @@ export default function ValidationPanel({
                   <div className="col-span-12 relative">
                     <BuscadorProducto
                       placeholder="Medicamento / Producto"
+                      title="Buscar un producto (Alt+B)"
+                      data-atajo="carrito"
                       className="w-full text-sm p-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
                       value={newItemName}
                       onChange={escribirNombre}

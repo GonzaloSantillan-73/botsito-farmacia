@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-28-atajo-carrito',
+    fecha: '2026-12-28',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Atajo para ir al Carrito',
+    detalle: [
+      'Con *Alt+B* vas directo a buscar un producto en el *Carrito*. Con *Alt+M* volvés al mensaje.'
+    ]
+  },
+  {
     id: '2026-12-28-lista-productos-flechas',
     fecha: '2026-12-28',
     tipo: 'correccion',
