@@ -88,17 +88,17 @@ export default function StockSucursalesModal({ items, miSucursalId, onDerivar, o
             <section key={g.clave} className="space-y-1.5">
               <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">{uno ? g.tituloUno : g.titulo}</h4>
               {grupos[g.clave].map(s => (
-                <div key={s.id} className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2">
-                  <div className="min-w-0 text-sm text-gray-800 dark:text-gray-200">
+                <div key={s.id} className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5">
+                  <div className="flex-1 min-w-0 text-sm text-gray-800 dark:text-gray-200">
                     <span className="font-medium">{s.nombre}</span>
                     {s.id === miSucursalId && <span className="text-xs text-teal-600 dark:text-teal-400"> · tu sucursal</span>}
                     {!s.abierta_ahora && <span className="text-xs text-gray-400"> · cerrada ahora</span>}
-                    {uno ? (
-                      <p className="text-xs text-gray-500 dark:text-gray-400">{textoHay(s.stock[pedido[0].plexId])}</p>
-                    ) : g.clave === 'parte' && s.faltan.map(p => (
+                    {!uno && g.clave === 'parte' && s.faltan.map(p => (
                       <p key={p.plexId} className="text-xs text-gray-500 dark:text-gray-400">Falta: {p.nombre} ({textoHay(s.stock[p.plexId])})</p>
                     ))}
                   </div>
+                  {/* Con un solo producto, la cantidad va a la derecha: una línea por sucursal. */}
+                  {uno && <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{textoHay(s.stock[pedido[0].plexId])}</span>}
                   {onDerivar && g.clave !== 'nada' && s.id !== miSucursalId && s.abierta_ahora && (
                     <button type="button" onClick={() => derivar(s)} disabled={derivando !== null} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-50">
                       {derivando === s.id ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} Derivar
