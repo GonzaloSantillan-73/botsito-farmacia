@@ -101,6 +101,14 @@ const nodoVentana = () => todos('.fixed.inset-0').reduce((arriba, el) => (
   !arriba || (Number(getComputedStyle(el).zIndex) || 0) >= (Number(getComputedStyle(arriba).zIndex) || 0) ? el : arriba
 ), null);
 
+const hayDesplegableAbierto = () => {
+  try {
+    return !!document.querySelector('select:open');
+  } catch {
+    return false; // navegador sin :open
+  }
+};
+
 const enfocarMensaje = () => setTimeout(() => porAtajo('mensaje')?.focus(), 60);
 
 export default function AtajosTeclado() {
@@ -150,6 +158,8 @@ export default function AtajosTeclado() {
       if (e.defaultPrevented) return;
 
       if (e.key === 'Escape') {
+        // Con un desplegable abierto, Esc lo cierra a él y no a la ventana.
+        if (hayDesplegableAbierto()) return;
         const capa = capaSuperior();
         if (capa) {
           e.preventDefault();

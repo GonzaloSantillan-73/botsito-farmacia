@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useCapaEsc } from '../lib/teclado';
-import { X, Loader2, CheckCircle2, MessageSquare } from 'lucide-react';
+import { X, Loader2, CheckCircle2, MessageSquare, ChevronDown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { alertDialog } from '../lib/dialogService';
 
@@ -175,27 +175,24 @@ export default function CloseChatModal({
 
           {selectedStatus === 'otra' && (
             <div className="mt-4 animate-fade-in-up">
-              <fieldset>
-                <legend className="block text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase mb-2">
-                  Elegí un motivo <span className="text-rose-500">*</span>
-                </legend>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[...MOTIVOS, MOTIVO_OTRO].map((m) => (
-                    <label key={m} className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border cursor-pointer text-sm transition-colors ${motivo === m ? 'border-amber-500 bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-400 font-semibold' : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}`}>
-                      <input
-                        type="radio"
-                        name="motivo"
-                        value={m}
-                        checked={motivo === m}
-                        onChange={(e) => { setMotivo(e.target.value); }}
-                        className="w-4 h-4 accent-amber-600 shrink-0"
-                        required
-                      />
-                      {m}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase mb-1">
+                Motivo <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+              <select
+                value={motivo}
+                onChange={(e) => { setMotivo(e.target.value); }}
+                className="select-motivo"
+                required
+              >
+                <option value="" disabled>Elegí un motivo...</option>
+                {[...MOTIVOS, MOTIVO_OTRO].map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+              {/* La flecha avisa que al tocar se despliega la lista (gira al abrirse). */}
+              <span aria-hidden="true" className="select-motivo-flecha">
+                <ChevronDown size={20} />
+              </span>
+              </div>
               {motivo === MOTIVO_OTRO && (
                 <textarea
                   value={reason}
