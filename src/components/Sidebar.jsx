@@ -364,14 +364,16 @@ export default function Sidebar({
           <div className="flex items-center gap-1">
             <button
               onClick={() => { onShowClientDirectory(); }}
-              title="Directorio de clientes"
+              title="Directorio de clientes (Alt+C)"
+              data-atajo="directorio"
               className={`p-2 rounded-full transition-colors ${showClientDirectory ? 'bg-teal-100 dark:bg-teal-900 text-teal-700 dark:text-teal-300' : 'text-gray-400 hover:text-teal-600 hover:bg-gray-100 dark:hover:bg-gray-800'}`}
             >
               <Users size={20} />
             </button>
             <button
               onClick={() => { setShowNovedades(true); }}
-              title={novedadesSinLeer > 0 ? `Novedades del CRM (${novedadesSinLeer} sin leer)` : 'Novedades del CRM'}
+              title={novedadesSinLeer > 0 ? `Novedades del CRM (${novedadesSinLeer} sin leer) · Alt+N` : 'Novedades del CRM (Alt+N)'}
+              data-atajo="novedades"
               className="relative p-2 text-gray-400 hover:text-teal-600 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
             >
               <Mailbox size={20} />
@@ -383,7 +385,8 @@ export default function Sidebar({
             </button>
             <button
               onClick={() => { setShowSettings(true); }}
-              title="Configuración"
+              title="Configuración (Alt+O)"
+              data-atajo="configuracion"
               className="p-2 text-gray-400 hover:text-teal-600 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
             >
               <Settings size={20} />
@@ -415,6 +418,7 @@ export default function Sidebar({
             return (
               <button
                 key={tab.id}
+                data-atajo={`tab-${tab.id}`}
                 onClick={() => { setActiveTab(tab.id); }}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-xs font-semibold transition-colors ${isActive ? 'bg-white dark:bg-gray-900 text-teal-700 dark:text-teal-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}
               >
@@ -473,6 +477,10 @@ export default function Sidebar({
             <div
               key={conv.id}
               onClick={() => { setActiveConversation(conv); }}
+              tabIndex={0}
+              data-nav="chat"
+              data-nav-id={conv.id}
+              data-activa={activa}
               className={`p-4 border-b border-gray-100 dark:border-gray-800 cursor-pointer transition-colors border-l-4 ${activa ? 'border-l-teal-500' : 'border-l-transparent'} ${fondo}`}
             >
               <div className="flex justify-between items-start mb-1">

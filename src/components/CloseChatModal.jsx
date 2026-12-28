@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { X, Loader2, CheckCircle2, MessageSquare } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { alertDialog } from '../lib/dialogService';
@@ -51,6 +52,8 @@ export default function CloseChatModal({
         if (data?.total != null) setAmount(String(data.total));
       });
   }, [isOpen, activeConversation?.id]);
+
+  useCapaEsc(isOpen, () => { if (!isSubmitting) onClose(); }, { flechas: true });
 
   if (!isOpen) return null;
 

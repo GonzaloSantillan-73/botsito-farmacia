@@ -1,4 +1,5 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator, ShoppingCart, Trash2, Plus, Send, ChevronDown, ChevronUp, UserCircle, IdCard, HeartPulse, Pencil, Save, X, Loader2, CalendarClock, Eraser, MapPin, ExternalLink, Store } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { adminFetch, getStaffSucursalId } from '../lib/adminAuth';
@@ -97,6 +98,11 @@ export default function ValidationPanel({
   const [editTelefono, setEditTelefono] = useState('');
   const [savingClient, setSavingClient] = useState(false);
   const [clientError, setClientError] = useState('');
+
+  // Esc: cierra la ficha en el celular o cancela lo que se estaba editando.
+  useCapaEsc(showMobile, () => onCloseMobile?.(), { modal: false, nivel: 1 });
+  useCapaEsc(isEditingClient, () => { if (!savingClient) setIsEditingClient(false); }, { modal: false });
+  useCapaEsc(showRejectOptions, () => setShowRejectOptions(false), { modal: false });
 
   const handleStartEditClient = () => {
     setEditNombre(clienteData?.nombre_completo || activeConversation.real_name || activeConversation.client_name || '');

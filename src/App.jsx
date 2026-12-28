@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import AtajosTeclado from './components/AtajosTeclado';
+import { useCapaEsc } from './lib/teclado';
 import { WifiOff } from 'lucide-react';
 import { supabase, setSupabaseToken } from './lib/supabase';
 import { notifyNewEvent } from './lib/notifications';
@@ -182,21 +184,8 @@ function App() {
     convIdPrevRef.current = nuevo;
   }, [activeConversation?.id]);
 
-  // Esc cierra la conversación abierta (no la finaliza): vuelve a la pantalla
-  // "Seleccioná una conversación", o al Directorio si el chat se abrió desde ahí.
-  // Si hay un visor de imagen u otro panel que ya usa Esc, éste tiene prioridad.
   const [modalImage, setModalImage] = useState(null);
-  useEffect(() => {
-    if (!activeConversation) return;
-    const alTeclear = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (modalImage || document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
-      salirDeConversacionEliminada();
-    };
-    window.addEventListener('keydown', alTeclear);
-    return () => window.removeEventListener('keydown', alTeclear);
-  }, [activeConversation, modalImage]);
-  
+
   const [activePrescription, setActivePrescription] = useState(null);
   const [prescriptionNotes, setPrescriptionNotes] = useState('');
   const [prescriptionObraSocial, setPrescriptionObraSocial] = useState('');
@@ -657,6 +646,12 @@ function App() {
     setActiveConversation(null);
     setShowClientDirectory(true);
   };
+
+  // Esc cierra la conversación abierta (no la finaliza): vuelve a la pantalla
+  // "Seleccioná una conversación", o al Directorio si el chat se abrió desde ahí.
+  // Las ventanas y menús abiertos encima tienen prioridad (ver lib/teclado.js).
+  useCapaEsc(!!activeConversation, salirDeConversacionEliminada, { modal: false, nivel: 0 });
+  useCapaEsc(showClientDirectory && !activeConversation, () => setShowClientDirectory(false), { modal: false, nivel: 0 });
 
   // Abrir el directorio de clientes: deja de mostrar cualquier chat abierto,
   // pero NO toca activeTab, así Entrantes/Atendiendo/Derivados se siguen viendo.
@@ -1145,6 +1140,7 @@ function App() {
       )}
 
       <DialogHost />
+      <AtajosTeclado />
 
     </div>
   );

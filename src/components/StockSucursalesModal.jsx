@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, Loader2, Send } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
@@ -15,6 +16,7 @@ const GRUPOS = [
 // Plex al abrir. Con onDerivar, cada sucursal se puede elegir como destino
 // (la confirmación avisa qué le falta o no se pudo consultar).
 export default function StockSucursalesModal({ items, miSucursalId, onDerivar, onClose }) {
+  useCapaEsc(true, onClose, { flechas: true });
   const [pedido] = useState(() => pedidoPorProducto(items));
   const aMano = items.filter(i => !i.plexId).map(i => i.name);
   const [datos, setDatos] = useState(null);

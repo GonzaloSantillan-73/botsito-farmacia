@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { ShoppingBag, X, CornerDownLeft } from 'lucide-react';
 import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, AvisoUnidades, AvisoCantidad } from './CamposProducto';
 import BuscadorProducto, { AvisoPromo, mejorPromo, mejorPromoUnidad, mejorCombo, AvisoCombo, redondearPct } from './BuscadorProducto';
@@ -30,6 +31,7 @@ const SIN_AUTOCOMPLETAR = { autoComplete: 'off', autoCorrect: 'off', spellCheck:
 const inputClase = 'w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500';
 
 export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
+  useCapaEsc(true, onClose, { modal: false });
   const [nombre, setNombre] = useState('');
   const [precio, setPrecio] = useState('');
   const [cantidad, setCantidad] = useState('1');

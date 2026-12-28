@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, History, FileText, ShieldOff } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -43,6 +44,7 @@ const highlightMatches = (text, query) => {
 import { useSucursalesDeMensajes } from '../lib/useSucursalesDeMensajes';
 
 export default function HistoryPanel({ clientPhone, clientName, currentConversationId, onClose }) {
+  useCapaEsc(true, onClose);
   const [pastConversations, setPastConversations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedConv, setSelectedConv] = useState(null);

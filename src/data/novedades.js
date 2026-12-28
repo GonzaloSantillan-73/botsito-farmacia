@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-28-atajos-de-teclado',
+    fecha: '2026-12-28',
+    tipo: 'nuevo',
+    para: 'todos',
+    titulo: 'Manejar el CRM con el teclado',
+    detalle: [
+      'Con las *flechas* recorrés los chats, con *Enter* abrís uno y con *Esc* cerrás lo que esté abierto.',
+      'Hay atajos con *Alt* para escribir, finalizar, derivar, abrir el directorio y más. Apretá *F2* para ver la lista completa.'
+    ]
+  },
+  {
     id: '2026-12-26-sucursal-plex-select',
     fecha: '2026-12-26',
     tipo: 'mejora',

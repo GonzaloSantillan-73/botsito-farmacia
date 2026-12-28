@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { Users, Search, ArrowLeft, ArrowUpDown, History, List, AlertTriangle, Filter, RefreshCw } from 'lucide-react';
 import { formatPhone } from '../lib/formatPhone';
 import { recortarNombre } from '../lib/recortarNombre';
@@ -242,6 +243,9 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
     setScrollPendiente(null);
   }, [scrollPendiente, contenidoListo, selectedPhone]);
 
+  // Esc en la ficha de un cliente vuelve a la lista.
+  useCapaEsc(!!selectedClient, () => setSelectedPhone(null), { modal: false, nivel: 1 });
+
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-[#f0f2f5] dark:bg-gray-900 text-gray-400 dark:text-gray-500 text-sm">
@@ -446,6 +450,9 @@ export default function ClientDirectory({ onOpenConversation, estadoGuardado = n
                   <tr
                     key={cl.client_phone}
                     onClick={() => { setSelectedPhone(cl.client_phone); }}
+                    tabIndex={0}
+                    data-nav="directorio"
+                    data-nav-id={cl.client_phone}
                     className="border-b border-gray-100 dark:border-gray-800 last:border-0 hover:bg-teal-50/40 dark:hover:bg-teal-950/40 cursor-pointer transition-colors"
                   >
                     <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap" title={cl.real_name || cl.client_name || undefined}>{recortarNombre(cl.real_name || cl.client_name) || '—'}</td>

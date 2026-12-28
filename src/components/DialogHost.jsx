@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, HelpCircle, Info } from 'lucide-react';
 import { registerDialogHost } from '../lib/dialogService';
@@ -15,6 +16,13 @@ export default function DialogHost() {
     registerDialogHost(setDialog);
     return () => registerDialogHost(null);
   }, []);
+
+  // Esc: cancela una confirmación o cierra un aviso.
+  useCapaEsc(!!dialog, () => {
+    if (dialog.type === 'confirm') dialog.onCancel?.();
+    else dialog.onConfirm();
+    setDialog(null);
+  }, { flechas: true });
 
   if (!dialog) return null;
 

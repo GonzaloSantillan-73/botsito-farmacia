@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
@@ -11,6 +12,7 @@ import ChatTraceModal from './ChatTraceModal';
 // /api/metrics/detalle (startDate/endDate/saleStatus/rating/productRating/
 // derivada), que ya sabe interpretarlos (ver server/services/metricsDetalle.js).
 export default function MetricsBucketModal({ title, filtros, onClose }) {
+  useCapaEsc(true, onClose);
 
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);

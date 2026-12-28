@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, Check, Loader2, Clock, ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -30,6 +31,7 @@ const normalizarHorarios = (horariosDias) => {
 //   ("horario cortado", ej. mañana y tarde).
 // Sólo un panel de día abierto a la vez (acordeón).
 export default function SucursalHorarioModal({ sucursal, onClose, onSaved }) {
+  useCapaEsc(true, onClose);
 
   const [abierta24hs, setAbierta24hs] = useState(sucursal.abierta_24hs || false);
   const [horarios, setHorarios] = useState(() => normalizarHorarios(sucursal.horarios_dias));

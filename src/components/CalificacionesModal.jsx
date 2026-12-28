@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, Store, Star, ArrowUp, ArrowDown, Loader2, Headset, ShoppingBag } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
@@ -60,11 +61,7 @@ export default function CalificacionesModal({ sucursal = null, tipoInicial = 'at
     return () => { cancelado = true; };
   }, [sucursal, tipo, desde, hasta]);
 
-  useEffect(() => {
-    const alTeclear = (e) => { if (e.key === 'Escape' && !abierta) onClose(); };
-    window.addEventListener('keydown', alTeclear);
-    return () => window.removeEventListener('keydown', alTeclear);
-  }, [onClose, abierta]);
+  useCapaEsc(true, onClose);
 
   const valor = (f) => f[t.campo];
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, Mailbox, Sparkles, TrendingUp, Wrench, ChevronDown } from 'lucide-react';
 import { NOVEDADES } from '../data/novedades';
@@ -70,11 +71,7 @@ export default function NovedadesPanel({ onClose }) {
     guardarVistas(vistas);
   }, [lista]);
 
-  useEffect(() => {
-    const alTeclear = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', alTeclear);
-    return () => window.removeEventListener('keydown', alTeclear);
-  }, [onClose]);
+  useCapaEsc(true, onClose);
 
   // Agrupadas por fecha, la más nueva arriba.
   const porFecha = [];

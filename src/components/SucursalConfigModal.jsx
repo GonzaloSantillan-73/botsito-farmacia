@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, Check, Loader2, Trash2, KeyRound } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
@@ -11,6 +12,7 @@ import { confirmDialog } from '../lib/dialogService';
 // desde "Editar horario" en SucursalesPanel.jsx). `sucursal` es null cuando
 // se está dando de alta una sucursal nueva, o la fila existente cuando se edita.
 export default function SucursalConfigModal({ sucursal, onClose, onSaved }) {
+  useCapaEsc(true, onClose);
 
   const empleados = sucursal?.staff_users || [];
   const [empleadoPrincipal, setEmpleadoPrincipal] = useState(empleados[0] || null);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { X, Loader2, Send, Undo2 } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
 
@@ -39,6 +40,8 @@ export default function ReturnToQueueModal({ isOpen, onClose, onReturnToQueue, o
       .catch(err => console.error('❌ [DEBUG-COMPONENT-RETURNTOQUEUEMODAL] Error cargando sucursales:', err))
       .finally(() => setLoadingSucursales(false));
   }, [isOpen]);
+
+  useCapaEsc(isOpen, () => { if (!derivando && !devolviendo) onClose(); }, { flechas: true });
 
   if (!isOpen) return null;
 

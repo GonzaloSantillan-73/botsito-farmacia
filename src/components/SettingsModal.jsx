@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, Settings, BarChart3, Sliders, Zap, CalendarClock, Download, Bell, Clock, Store, ShieldCheck, UserCog, CreditCard, Moon, KeyRound, FileText, FlaskConical, Smile, ClipboardList } from 'lucide-react';
 import Accordion from './Accordion';
@@ -19,6 +20,7 @@ import ThemeToggle from './ThemeToggle';
 import PrivacyPolicyContent from './PrivacyPolicyContent';
 
 export default function SettingsModal({ sessionTimeoutMs, sessionPrewarningMs, esperaRespuestaMs, onSave, onClose, isAdmin = true }) {
+  useCapaEsc(true, onClose);
 
   // Una cuenta de sucursal sólo tiene acceso a "Apariencia" (modo oscuro, ver
   // [[dark-mode-por-cuenta]]) y a "Cuenta": el resto de los ajustes (chat

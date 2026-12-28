@@ -236,6 +236,8 @@ export default function ClientHistoryList({
               <button
                 key={conv.id}
                 onClick={() => { onSelect && onSelect(conv); }}
+                data-nav="directorio"
+                data-nav-id={conv.id}
                 className={`w-full text-left p-3 border-b border-gray-200 dark:border-gray-700 last:border-0 transition-colors flex items-start justify-between gap-2 ${
                   selectedId === conv.id ? 'bg-teal-50 dark:bg-teal-950' : `${fondoCebra} hover:bg-teal-50 dark:hover:bg-teal-950/50`
                 }`}

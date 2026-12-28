@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, MessagesSquare } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -21,6 +22,7 @@ import { useSucursalesDeMensajes } from '../lib/useSucursalesDeMensajes';
 // que devuelve server/services/metricsDetalle.js (id, cliente, telefono,
 // sucursal, status, saleStatus).
 export default function ChatTraceModal({ conversation: conversacionInicial, onClose, onConsultaActualizada }) {
+  useCapaEsc(true, onClose);
   // Copia local: el admin puede corregir la venta desde el panel lateral.
   const [conversation, setConversation] = useState(conversacionInicial);
 

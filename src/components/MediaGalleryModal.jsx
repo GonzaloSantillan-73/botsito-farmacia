@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, Images, FileText, Film, Link2, Loader2, Download, Eye, Mic } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -41,6 +42,7 @@ const clasificar = (msg) => {
 // historial completo, se amplía a todas las conversaciones del cliente sin
 // tener que cerrar y reabrir el modal.
 export default function MediaGalleryModal({ clientPhone, clientName, conversationId, showFullHistory = false, setModalImage, onClose }) {
+  useCapaEsc(true, onClose);
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState('todo');

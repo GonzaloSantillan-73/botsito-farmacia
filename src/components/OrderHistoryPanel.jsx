@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, ShoppingBag, Truck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -12,6 +13,7 @@ const formatMoney = (n) => `$${Number(n || 0).toFixed(2)}`;
 // `pedidos_cotizados`, vinculada por client_phone (no por conversación), así
 // que agrupa todo lo cotizado a ese cliente sin importar en qué consulta.
 export default function OrderHistoryPanel({ clientPhone, clientName, onClose }) {
+  useCapaEsc(true, onClose);
 
   const [pedidos, setPedidos] = useState([]);
   const [loading, setLoading] = useState(true);

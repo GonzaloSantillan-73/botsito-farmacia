@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { MessageSquare, Send, Zap, Check, CheckCheck, Clock, AlertCircle, FileText, X, Loader2, Paperclip, History, Trash2, Timer, CheckCircle, MessagesSquare, Images, ArrowLeft, ShoppingBag, Undo2, Hand, IdCard, ChevronDown, Bot, Store } from 'lucide-react';
+import { useCapaEsc, abrirAyudaTeclado } from '../lib/teclado';
+import { MessageSquare, Send, Zap, Check, CheckCheck, Clock, AlertCircle, FileText, X, Loader2, Paperclip, History, Trash2, Timer, CheckCircle, MessagesSquare, Images, ArrowLeft, ShoppingBag, Undo2, Hand, IdCard, ChevronDown, Bot, Store, Keyboard } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatPhone } from '../lib/formatPhone';
 import { downloadFile, filenameFromUrl } from '../lib/downloadFile';
@@ -531,6 +532,19 @@ ${bloque}` : bloque));
     }
   }
 
+  // Esc: primero cierra las respuestas rápidas, después quita la cita o el adjunto.
+  useCapaEsc(showQuickResponses, () => setShowQuickResponses(false), { modal: false });
+  useCapaEsc(!!respondiendoA, () => setRespondiendoA(null), { modal: false, nivel: 1 });
+  useCapaEsc(!!selectedFile, () => setSelectedFile(null), { modal: false, nivel: 1 });
+
+  // Respuesta rápida marcada con las flechas.
+  const [rapidaMarcada, setRapidaMarcada] = useState(0);
+  useEffect(() => { setRapidaMarcada(0); }, [showQuickResponses]);
+  const rapidasRef = useRef(null);
+  useEffect(() => {
+    rapidasRef.current?.children[rapidaMarcada]?.scrollIntoView({ block: 'nearest' });
+  }, [rapidaMarcada]);
+
   const handleInputChange = (e) => {
     const value = e.target.value;
     setMessageInput(value);
@@ -741,14 +755,16 @@ ${bloque}` : bloque));
                )}
                <button
                  onClick={() => { setShowGallery(true); }}
-                 title="Ver imágenes, videos, documentos y enlaces compartidos con el cliente"
+                 title="Ver imágenes, videos, documentos y enlaces compartidos con el cliente (Alt+G)"
+                 data-atajo="galeria"
                  className="p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
                >
                  <Images size={20} />
                </button>
                <button
                  onClick={() => { setShowFullHistory(v => !v); }}
-                 title={showFullHistory ? 'Volver a esta consulta' : 'Ver todo el chat: cargar acá mismo los mensajes de consultas anteriores con este cliente'}
+                 title={showFullHistory ? 'Volver a esta consulta (Alt+W)' : 'Ver todo el chat: cargar acá mismo los mensajes de consultas anteriores con este cliente (Alt+W)'}
+                 data-atajo="ver-todo"
                  className={`p-2 rounded-full transition-colors ${showFullHistory ? 'bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'}`}
                >
                  <MessagesSquare size={20} />
@@ -760,7 +776,8 @@ ${bloque}` : bloque));
                  <button
                    onClick={() => { setIsCloseModalOpen(true); }}
                    disabled={closingChat}
-                   title="Finalizar esta consulta"
+                   title="Finalizar esta consulta (Alt+X)"
+                   data-atajo="finalizar"
                    className="p-2 text-gray-500 hover:bg-emerald-50 hover:text-emerald-600 rounded-full transition-colors disabled:opacity-50"
                  >
                    {closingChat ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle size={20} />}
@@ -769,7 +786,8 @@ ${bloque}` : bloque));
                {!isConversacionCerrada && !estaEnColaGeneral && !soyAdmin && !esModoBot && (
                  <button
                    onClick={() => { setIsReturnModalOpen(true); }}
-                   title="Derivar a otra sucursal o devolver este chat a la lista de espera general"
+                   title="Derivar a otra sucursal o devolver este chat a la lista de espera general (Alt+U)"
+                   data-atajo="derivar"
                    className="p-2 text-gray-500 hover:bg-amber-50 hover:text-amber-600 rounded-full transition-colors"
                  >
                    <Undo2 size={20} />
@@ -777,14 +795,16 @@ ${bloque}` : bloque));
                )}
                <button
                  onClick={() => { setShowHistory(true); }}
-                 title="Historial de consultas del cliente"
+                 title="Historial de consultas del cliente (Alt+L)"
+                 data-atajo="historial"
                  className="p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
                >
                  <History size={20} />
                </button>
                <button
                  onClick={() => { setShowOrderHistory(true); }}
-                 title="Historial de pedidos del cliente"
+                 title="Historial de pedidos del cliente (Alt+J)"
+                 data-atajo="pedidos"
                  className="p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
                >
                  <ShoppingBag size={20} />
@@ -823,6 +843,7 @@ ${bloque}` : bloque));
           <div
             ref={messagesContainerRef}
             onScroll={handleMessagesScroll}
+            data-mensajes
             className="absolute inset-0 overflow-y-auto p-6 pt-20 space-y-4 bg-[#efeae2] dark:bg-[#0b141a] scrollbar-thin"
           >
             {showFullHistory && loadingHistory && (
@@ -963,6 +984,7 @@ ${bloque}` : bloque));
               </span>
               <button
                 onClick={handleTomarDesdeChat}
+                data-atajo="tomar"
                 disabled={tomandoConsulta || !miSucursalId}
                 className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm disabled:opacity-50 shrink-0"
               >
@@ -977,6 +999,7 @@ ${bloque}` : bloque));
               </span>
               <button
                 onClick={handleTomarDesdeChat}
+                data-atajo="tomar"
                 disabled={tomandoConsulta || !miSucursalId}
                 className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm disabled:opacity-50 shrink-0"
               >
@@ -1004,17 +1027,17 @@ ${bloque}` : bloque));
                     <Check size={16} className="opacity-0" />
                   </button>
                 </div>
-                <div className="max-h-60 overflow-y-auto scrollbar-thin">
+                <div ref={rapidasRef} className="max-h-60 overflow-y-auto scrollbar-thin">
                   {quickResponses.length === 0 ? (
                     <div className="p-3 text-xs text-gray-400 text-center">
                       No hay plantillas creadas. Agregalas desde Configuración.
                     </div>
                   ) : (
-                    quickResponses.map((qr) => (
+                    quickResponses.map((qr, i) => (
                       <button
                         key={qr.id}
                         onClick={() => insertQuickResponse(qr.message_text)}
-                        className="w-full text-left p-3 hover:bg-teal-50 dark:hover:bg-teal-950 border-b border-gray-100 dark:border-gray-700 last:border-0 transition-colors flex flex-col gap-1"
+                        className={`w-full text-left p-3 hover:bg-teal-50 dark:hover:bg-teal-950 border-b border-gray-100 dark:border-gray-700 last:border-0 transition-colors flex flex-col gap-1 ${i === rapidaMarcada ? 'bg-teal-50 dark:bg-teal-950' : ''}`}
                       >
                         <span className="text-sm font-semibold text-teal-800 dark:text-teal-400">{qr.shortcut}</span>
                         <span className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{qr.message_text}</span>
@@ -1060,7 +1083,8 @@ ${bloque}` : bloque));
               <button
                 onClick={() => { setShowArmador(false); setShowQuickResponses(!showQuickResponses); }}
                 className={`h-10 px-2 flex items-center justify-center shrink-0 transition-colors rounded-lg ${showQuickResponses ? 'bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400' : 'text-gray-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950'}`}
-                title="Respuestas Rápidas (/)"
+                title="Respuestas Rápidas (/ o Alt+P)"
+                data-atajo="respuestas"
               >
                 <Zap size={20} />
               </button>
@@ -1075,14 +1099,16 @@ ${bloque}` : bloque));
               <button
                 onClick={() => { fileInputRef.current?.click(); }}
                 className="h-10 px-2 flex items-center justify-center shrink-0 text-gray-400 hover:text-teal-600 transition-colors"
-                title="Adjuntar archivo"
+                title="Adjuntar archivo (Alt+A)"
+                data-atajo="adjuntar"
               >
                 <Paperclip size={20} />
               </button>
               <button
                 onClick={() => { setShowQuickResponses(false); setShowArmador(v => !v); }}
                 className={`h-10 px-2 flex items-center justify-center shrink-0 transition-colors rounded-lg ${showArmador ? 'bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400' : 'text-gray-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-950'}`}
-                title="Armador de mensaje: agregar un producto ordenado al mensaje"
+                title="Armador de mensaje: agregar un producto ordenado al mensaje (Alt+K)"
+                data-atajo="armador"
               >
                 <ShoppingBag size={20} />
               </button>
@@ -1094,7 +1120,21 @@ ${bloque}` : bloque));
                 placeholder="Escribí un mensaje... (Ctrl + Enter para enviar, '/' para plantillas)"
                 value={messageInput}
                 onChange={handleInputChange}
+                data-atajo="mensaje"
                 onKeyDown={(e) => {
+                  if (showQuickResponses && quickResponses.length > 0 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      const paso = e.key === 'ArrowDown' ? 1 : -1;
+                      setRapidaMarcada(i => (i + paso + quickResponses.length) % quickResponses.length);
+                      return;
+                    }
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      insertQuickResponse(quickResponses[rapidaMarcada].message_text);
+                      return;
+                    }
+                  }
                   // Enter solo agrega un salto de línea (comportamiento normal
                   // del textarea), para que sea natural escribir todo en un
                   // único mensaje en vez de mandar varios cortos: cada mensaje
@@ -1117,7 +1157,7 @@ ${bloque}` : bloque));
             <p className={`px-1 text-[11px] leading-tight ${esMensajeCorto ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-gray-400 dark:text-gray-500'}`}>
               {esMensajeCorto
                 ? 'Mensaje corto: cada mensaje enviado tiene costo. Si tenés algo más para decir, sumalo en este mismo mensaje (Enter = nueva línea).'
-                : `Ctrl + Enter para enviar · Enter para nueva línea · Cada mensaje espera ${ESPERA_AGRUPAR_MS / 1000}s por si agregás algo más, y sale todo junto.`}
+                : `Ctrl + Enter para enviar · Enter para nueva línea · Cada mensaje espera ${ESPERA_AGRUPAR_MS / 1000}s por si agregás algo más, y sale todo junto. · F2: atajos de teclado`}
             </p>
           </div>
           )}
@@ -1179,6 +1219,9 @@ ${bloque}` : bloque));
         <div className="relative flex-1 flex flex-col items-center justify-center text-gray-400 bg-white dark:bg-gray-900">
           <MessageSquare size={64} className="mb-4 text-gray-300 dark:text-gray-700" />
           <p className="text-lg font-medium text-gray-500 dark:text-gray-400">Selecciona una conversación</p>
+          <button onClick={abrirAyudaTeclado} className="mt-3 flex items-center gap-1.5 text-xs text-gray-400 hover:text-teal-600 transition-colors">
+            <Keyboard size={14} /> Presioná F2 para ver los atajos de teclado
+          </button>
           {esTemporadaFestiva() && <SaludoFestivo />}
         </div>
       )}

@@ -1,9 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, ZoomIn, ZoomOut, RotateCw, Download } from 'lucide-react';
 import { downloadFile, filenameFromUrl } from '../lib/downloadFile';
 
 export default function ImageModal({ imageUrl, onClose }) {
+  useCapaEsc(true, onClose);
 
   const [scale, setScale] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -19,6 +21,22 @@ export default function ImageModal({ imageUrl, onClose }) {
     setRotation(0);
     setPosition({ x: 0, y: 0 });
   }, [imageUrl]);
+
+  // Teclado: + y − para el zoom, R para rotar, flechas para mover.
+  useEffect(() => {
+    const alTeclear = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const mover = { ArrowUp: [0, 40], ArrowDown: [0, -40], ArrowLeft: [40, 0], ArrowRight: [-40, 0] }[e.key];
+      if (mover) setPosition(p => ({ x: p.x + mover[0], y: p.y + mover[1] }));
+      else if (e.key === '+') setScale(s => Math.min(3, s + 0.25));
+      else if (e.key === '-') setScale(s => Math.max(0.5, s - 0.25));
+      else if (e.key.toLowerCase() === 'r') setRotation(r => r + 90);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, []);
 
   if (!imageUrl) return null;
 

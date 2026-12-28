@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useCapaEsc } from '../lib/teclado';
 import { X, Loader2, ShieldAlert } from 'lucide-react';
 
 // Modal genérico para acciones de moderación del admin que requieren
@@ -18,6 +19,8 @@ export default function AdminPasswordActionModal({ isOpen, onClose, title, descr
     setPassword('');
     setError('');
   }, [isOpen]);
+
+  useCapaEsc(isOpen, () => { if (!submitting) onClose(); });
 
   if (!isOpen) return null;
 
