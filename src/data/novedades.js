@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-28-lista-productos-flechas',
+    fecha: '2026-12-28',
+    tipo: 'correccion',
+    para: 'todos',
+    titulo: 'La lista de productos acompaña a las flechas',
+    detalle: [
+      'Al buscar un producto y bajar con las flechas, la lista ahora se desplaza sola para que siempre se vea el marcado.'
+    ]
+  },
+  {
     id: '2026-12-28-atajos-de-teclado',
     fecha: '2026-12-28',
     tipo: 'nuevo',

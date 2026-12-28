@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
 
@@ -102,6 +102,13 @@ export default function BuscadorProducto({ value, onChange, onElegir, className,
   const [abierto, setAbierto] = useState(false);
   const [busqueda, setBusqueda] = useState({ texto: '', resultados: [], hayMas: false, error: '' });
   const [marcado, setMarcado] = useState(-1);
+  const listaRef = useRef(null);
+
+  // Al bajar o subir con las flechas, la lista (y el panel que la contiene)
+  // acompaña a la opción marcada.
+  useEffect(() => {
+    listaRef.current?.children[marcado]?.scrollIntoView({ block: 'nearest' });
+  }, [marcado]);
 
   const texto = value.trim().slice(0, 80);
   const activo = abierto && texto.length >= MINIMO_LETRAS;
@@ -146,7 +153,6 @@ export default function BuscadorProducto({ value, onChange, onElegir, className,
       const paso = e.key === 'ArrowDown' ? 1 : -1;
       const siguiente = marcado < 0 && paso < 0 ? resultados.length - 1 : (marcado + paso + resultados.length) % resultados.length;
       setMarcado(siguiente);
-      e.currentTarget.parentElement.querySelectorAll('[role="option"]')[siguiente]?.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter' && resultados[marcado]) {
       e.preventDefault(); // que no envíe el formulario: Enter acá sólo elige
       elegir(resultados[marcado]);
@@ -183,7 +189,7 @@ export default function BuscadorProducto({ value, onChange, onElegir, className,
           ) : resultados.length === 0 ? (
             <p className="px-2.5 py-2 text-xs text-gray-500 dark:text-gray-400">No hay productos con ese nombre.</p>
           ) : (
-            <ul role="listbox" className="max-h-60 overflow-y-auto scrollbar-thin divide-y divide-gray-100 dark:divide-gray-800">
+            <ul ref={listaRef} role="listbox" className="max-h-60 overflow-y-auto scrollbar-thin divide-y divide-gray-100 dark:divide-gray-800">
               {resultados.map((p, i) => (
                 <li
                   key={p.id}
