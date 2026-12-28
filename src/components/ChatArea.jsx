@@ -106,14 +106,23 @@ export default function ChatArea({
   const [showQuickResponses, setShowQuickResponses] = useState(false);
   // Armador de mensajes (ver ArmadorMensaje.jsx): un producto por vez.
   const [showArmador, setShowArmador] = useState(false);
-  // El producto va siempre al final de lo que ya está escrito.
   const agregarProductoAlMensaje = (producto) => {
     const bloque = formatearProductoParaMensaje(producto);
-    setMessageInput(prev => (prev.trim() ? `${prev.trimEnd()}
-
-${bloque}` : bloque));
+    // Va donde quedó el cursor (el cuadro lo recuerda aunque el foco esté en
+    // el armador), separado del resto por una línea en blanco.
+    const el = textareaRef.current;
+    const texto = messageInput;
+    const punto = texto.trim() ? (el?.selectionEnd ?? texto.length) : 0;
+    const antes = texto.trim() ? texto.slice(0, punto).trimEnd() : '';
+    const despues = texto.trim() ? texto.slice(punto).replace(/^\s*\n/, '').trimStart() : '';
+    const hastaProducto = antes ? `${antes}\n\n${bloque}` : bloque;
+    setMessageInput(despues ? `${hastaProducto}\n\n${despues}` : hastaProducto);
     setShowArmador(false);
-    textareaRef.current?.focus();
+    // El cursor queda al final del producto, listo para agregar otro debajo.
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(hastaProducto.length, hastaProducto.length);
+    });
   };
   const [quickResponses, setQuickResponses] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);

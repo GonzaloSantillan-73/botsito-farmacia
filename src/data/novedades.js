@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-28-armador-en-el-cursor',
+    fecha: '2026-12-28',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'El armador de mensaje agrega el producto donde está el cursor',
+    detalle: [
+      'Tocá en el mensaje el lugar donde querés el producto (donde parpadea el *palito*) y después usá el armador: se agrega ahí, no siempre al final.'
+    ]
+  },
+  {
     id: '2026-12-28-motivo-con-flecha',
     fecha: '2026-12-28',
     tipo: 'mejora',
