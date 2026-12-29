@@ -187,8 +187,8 @@ export default function ValidationPanel({
   const precioFijo = nombreDePlex !== null && newItemName === nombreDePlex;
   // Con la tilde OB.SOC el descuento es de obra social, no la promo.
   const [esObraSocial, setEsObraSocial] = useState(false);
-  // El descuento de una promo sólo se puede cambiar tildando OB.SOC.
-  const descuentoFijo = newItemPromo !== null && !esObraSocial;
+  // El descuento sólo se puede escribir con OB.SOC; sin la tilde es el de la promo, o 0.
+  const descuentoFijo = !esObraSocial;
   const promoVigente = descuentoFijo ? newItemPromo : null;
   const precioUnidad = precioFijo ? precioUnidadPlex : null;
   // Campo vacío = 1 caja.
@@ -196,14 +196,14 @@ export default function ValidationPanel({
   // El % que se va a aplicar: con promo, el de caja o el de la unidad.
   const descuentoNuevo = !promoVigente ? parseFloat(newItemDiscount) || 0
     : nueva.unidad ? promoUnidadPlex?.pct ?? 0 : promoVigente.pct;
-  // Sin obra social ni un descuento escrito a mano.
-  const combo = precioFijo && !nueva.unidad && !esObraSocial && (newItemPromo || !(parseFloat(newItemDiscount) > 0)) ? comboPlex : null;
+  // El combo no corre con obra social.
+  const combo = precioFijo && !nueva.unidad && !esObraSocial ? comboPlex : null;
   const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || (precioUnidad > 0 && !esObraSocial));
 
   const cambiarObraSocial = (tildado) => {
     setEsObraSocial(tildado);
-    // Al destildar vuelve el descuento de la promo.
-    if (!tildado && newItemPromo) setNewItemDiscount(String(newItemPromo.pct));
+    // Al destildar se va lo escrito a mano y vuelve el descuento de la promo.
+    if (!tildado) setNewItemDiscount(String(newItemPromo?.pct ?? 0));
   };
 
   const [productoPlex, setProductoPlex] = useState(null);
@@ -870,9 +870,9 @@ export default function ValidationPanel({
                   <CampoCantidad value={newItemQuantity} onChange={setNewItemQuantity} title="Cantidad" />
                   <CampoDescuento
                     angosto
-                    title={descuentoFijo ? 'Descuento de la promo: tildá OB.SOC para cambiarlo' : 'Descuento (%)'}
+                    title={descuentoFijo ? 'Sólo se puede cambiar con obra social: tildá OB.SOC' : 'Descuento (%)'}
                     readOnly={descuentoFijo}
-                    value={descuentoFijo ? redondearPct(descuentoNuevo) : newItemDiscount}
+                    value={promoVigente ? redondearPct(descuentoNuevo) : newItemDiscount}
                     onChange={e => {
                       const raw = e.target.value;
                       if (raw === '') { setNewItemDiscount(''); return; }

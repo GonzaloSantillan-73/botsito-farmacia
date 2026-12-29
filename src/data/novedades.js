@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-29-descuento-solo-con-obra-social',
+    fecha: '2026-12-29',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'El descuento del Carrito sólo se escribe con obra social',
+    detalle: [
+      'El campo *Desc.* aparece bloqueado. Para escribir un descuento, tildá *OB.SOC*. Las promos se siguen aplicando solas.'
+    ]
+  },
+  {
     id: '2026-12-28-stock-compacto',
     fecha: '2026-12-28',
     tipo: 'mejora',
