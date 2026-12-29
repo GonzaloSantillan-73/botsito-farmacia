@@ -3,16 +3,12 @@ import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, Loader2 } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
-import { IconoAlcanza, IconoParte } from './Iconos';
-import { pedidoPorProducto, clasificar, textoPedido, textoHay } from './stockSucursales';
-
-const GRUPOS = [
-  { clave: 'todo', Icono: IconoAlcanza, color: 'text-emerald-600 dark:text-emerald-400', titulo: 'Tienen todo', tituloUno: 'Tienen la cantidad' },
-  { clave: 'parte', Icono: IconoParte, color: 'text-amber-600 dark:text-amber-400', titulo: 'Tienen una parte', tituloUno: 'No llegan a la cantidad' }
-];
+import { IconoAlcanza } from './Iconos';
+import { pedidoPorProducto, clasificar, textoPedido } from './stockSucursales';
 
 // Qué sucursales tienen los productos del carrito (o uno solo). Se consulta a
-// Plex al abrir. Las que no tienen nada no se listan.
+// Plex al abrir. Sólo se listan las que
+// alcanzan para todo lo pedido.
 export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
   useCapaEsc(true, onClose, { flechas: true });
   const [pedido] = useState(() => pedidoPorProducto(items));
@@ -37,7 +33,7 @@ export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
   }, [pedido]);
 
   const uno = pedido.length === 1;
-  const grupos = datos && clasificar(pedido, datos.sucursales);
+  const conTodo = datos ? clasificar(pedido, datos.sucursales).todo : [];
   // El portal evita que la ventana quede atrapada debajo de otros paneles.
   return createPortal(
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
@@ -63,12 +59,12 @@ export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
           {datos && datos.sucursales.length === 0 && (
             <p className="text-sm text-gray-500 dark:text-gray-400">Ninguna sucursal tiene cargado su ID de Plex. Se carga en la configuración de cada sucursal.</p>
           )}
-          {grupos && datos.sucursales.length > 0 && grupos.todo.length + grupos.parte.length === 0 && (
-            <p className="text-sm text-gray-500 dark:text-gray-400">Ninguna sucursal tiene stock.</p>
+          {datos && datos.sucursales.length > 0 && conTodo.length === 0 && (
+            <p className="text-sm text-gray-500 dark:text-gray-400">Ninguna sucursal tiene la cantidad.</p>
           )}
-          {grupos && GRUPOS.filter(g => grupos[g.clave].length > 0).map(g => (
-            <section key={g.clave} className="space-y-1.5">
-              <h4 className="flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-gray-100"><g.Icono className={g.color} />{uno ? g.tituloUno : g.titulo}</h4>
+          {conTodo.length > 0 && (
+            <section className="space-y-1.5">
+              <h4 className="flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-gray-100"><IconoAlcanza className="text-emerald-600 dark:text-emerald-400" />{uno ? 'Tienen la cantidad' : 'Tienen todo'}</h4>
               {uno && (
                 // Mismos anchos y márgenes que las filas, para que queden alineados.
                 <div className="flex gap-2 px-3 border-x border-transparent text-[11px] font-semibold uppercase text-gray-500 dark:text-gray-400">
@@ -77,15 +73,12 @@ export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
                   <span className="w-20 shrink-0 text-right">Unidades</span>
                 </div>
               )}
-              {grupos[g.clave].map(s => (
+              {conTodo.map(s => (
                 <div key={s.id} className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5">
                   <div className="flex-1 min-w-0 text-sm text-gray-800 dark:text-gray-200">
                     <span className="font-medium">{s.nombre}</span>
                     {s.id === miSucursalId && <span className="text-xs text-teal-600 dark:text-teal-400"> · tu sucursal</span>}
                     {!s.abierta_ahora && <span className="text-xs text-gray-400"> · cerrada ahora</span>}
-                    {!uno && g.clave === 'parte' && s.faltan.map(p => (
-                      <p key={p.plexId} className="text-xs text-gray-500 dark:text-gray-400">Falta: {p.nombre} ({textoHay(s.stock[p.plexId])})</p>
-                    ))}
                   </div>
                   {/* Con un solo producto: cajas enteras y unidades sueltas, en columnas. */}
                   {uno && ['cajas', 'sueltas'].map(campo => (
@@ -96,7 +89,7 @@ export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
                 </div>
               ))}
             </section>
-          ))}
+          )}
           {datos?.sinPlex.length > 0 && (
             <p className="text-xs text-gray-400">Sin ID de Plex cargado (no aparecen): {datos.sinPlex.join(', ')}.</p>
           )}

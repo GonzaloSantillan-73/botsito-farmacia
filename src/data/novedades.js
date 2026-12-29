@@ -15,9 +15,9 @@ export const NOVEDADES = [
     fecha: '2026-12-29',
     tipo: 'mejora',
     para: 'todos',
-    titulo: 'El stock por sucursal muestra solo las que tienen',
+    titulo: 'El stock por sucursal muestra solo las que alcanzan',
     detalle: [
-      'Las sucursales que no tienen nada del producto ya no aparecen en la lista.'
+      'La lista muestra solo las sucursales que tienen la cantidad completa de lo que se está pidiendo.'
     ]
   },
   {

@@ -9,8 +9,6 @@ const Icono = ({ children, className = '' }) => (
 
 // Alcanza: tilde.
 export const IconoAlcanza = (props) => <Icono {...props}><path d="M3 8.5 6.5 12 13 4.5" /></Icono>;
-// Alcanza en parte: círculo lleno a la mitad.
-export const IconoParte = (props) => <Icono {...props}><circle cx="8" cy="8" r="5.5" /><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor" /></Icono>;
 // Comprobante: ticket con el borde de abajo cortado.
 export const IconoComprobante = (props) => <Icono {...props}><path d="M4 2.5h8v11l-2-1.3-2 1.3-2-1.3-2 1.3zM6.5 6h3M6.5 8.5h3" /></Icono>;
 // Receta: hoja con una cruz.
