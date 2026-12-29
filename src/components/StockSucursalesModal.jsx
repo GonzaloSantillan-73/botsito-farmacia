@@ -73,11 +73,11 @@ export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
                     {s.id === miSucursalId && <span className="text-xs text-teal-600 dark:text-teal-400"> · tu sucursal</span>}
                     {!s.abierta_ahora && <span className="text-xs text-gray-400"> · cerrada ahora</span>}
                     {!uno && g.clave === 'parte' && s.faltan.map(p => (
-                      <p key={p.plexId} className="text-xs text-gray-500 dark:text-gray-400">Falta: {p.nombre} ({textoHay(s.stock[p.plexId])})</p>
+                      <p key={p.plexId} className="text-xs text-gray-500 dark:text-gray-400">Falta: {p.nombre} ({textoHay(s.stock[p.plexId], p.porCaja)})</p>
                     ))}
                   </div>
                   {/* Con un solo producto, la cantidad va a la derecha: una línea por sucursal. */}
-                  {uno && <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{textoHay(s.stock[pedido[0].plexId])}</span>}
+                  {uno && <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{textoHay(s.stock[pedido[0].plexId], pedido[0].porCaja)}</span>}
                 </div>
               ))}
             </section>

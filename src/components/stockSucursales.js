@@ -39,9 +39,11 @@ export const textoPedido = ({ cajas, unidades }) => [
   unidades && `${unidades} u`
 ].filter(Boolean).join(' + ');
 
-export const textoHay = (stock) => {
+// Con `porCaja` se agrega el total en unidades (cajas enteras más las sueltas).
+export const textoHay = (stock, porCaja) => {
   const cajas = Math.max(0, stock?.cajas || 0);
   const sueltas = Math.max(0, stock?.sueltas || 0);
   if (!cajas && !sueltas) return 'no hay';
-  return [cajas && `${cajas} ${cajas === 1 ? 'caja' : 'cajas'}`, sueltas && `${sueltas} sueltas`].filter(Boolean).join(' + ');
+  const texto = [cajas && `${cajas} ${cajas === 1 ? 'caja' : 'cajas'}`, sueltas && `${sueltas} sueltas`].filter(Boolean).join(' + ');
+  return porCaja > 1 && cajas ? `${texto} (${cajas * porCaja + sueltas} u)` : texto;
 };
