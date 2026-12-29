@@ -47,14 +47,29 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const descuentoNum = Math.min(100, Math.max(0, parseFloat(descuento) || 0));
   // El precio de un producto elegido de la lista es el de Plex: no se edita.
   const precioFijo = nombreDePlex !== null && nombre === nombreDePlex;
-  // Deja de ser "la promo" si el operador cambia el descuento a mano.
-  const promoVigente = promo && descuentoNum === promo.pct ? promo : null;
+  const [esObraSocial, setEsObraSocial] = useState(false);
+  // El descuento sólo se puede escribir con OB.SOC; sin la tilde es el de la promo, o 0.
+  const descuentoFijo = !esObraSocial;
+  const promoVigente = descuentoFijo ? promo : null;
   const precioUnidad = precioFijo ? precioUnidadPlex : null;
   // Con la promo puesta, a las unidades les toca el % de la promo por unidad.
-  const descuentoFinal = unidad && promoVigente ? promoUnidadPlex?.pct ?? 0 : descuentoNum;
-  const combo = precioFijo && !unidad && (promoVigente || (!promo && descuentoNum === 0)) ? comboPlex : null;
+  const descuentoFinal = !promoVigente ? descuentoNum : unidad ? promoUnidadPlex?.pct ?? 0 : promoVigente.pct;
+  // El combo no corre con obra social.
+  const combo = precioFijo && !unidad && !esObraSocial ? comboPlex : null;
   const item = { combo, quantity: cantidadNum, discount: descuentoFinal };
-  const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0 && (!unidad || precioUnidad > 0);
+  // Con un producto de Plex el campo (bloqueado) muestra el importe de la
+  // cantidad cargada; a mano muestra el precio que se está escribiendo.
+  const precioMostrado = precioFijo
+    ? String(Math.round((unidad && precioUnidad > 0 ? precioUnidad : precioNum) * (cantidadNum || 1) * 100) / 100)
+    : precio;
+  const pctMostrado = descuentoDe(item);
+  const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0 && (!unidad || (precioUnidad > 0 && !esObraSocial));
+
+  const cambiarObraSocial = (tildado) => {
+    setEsObraSocial(tildado);
+    // Al destildar se va lo escrito a mano y vuelve el descuento de la promo.
+    if (!tildado) setDescuento(String(promo?.pct ?? 0));
+  };
 
   const elegirProducto = (p) => {
     const mejor = mejorPromo(p);
@@ -62,6 +77,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
     setPrecio(String(p.precio));
     setDescuento(String(mejor?.pct ?? 0));
     setPromo(mejor);
+    setEsObraSocial(false);
     setNombreDePlex(p.nombre);
     setPrecioUnidadPlex(p.precioUnidad);
     setPromoUnidadPlex(mejorPromoUnidad(p));
@@ -109,7 +125,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
         />
         <div className="flex gap-2">
           <div className="flex-1 min-w-0">
-          {hayDescuento(precio, descuento) && <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">Precio original</span>}
+          {hayDescuento(precioMostrado, pctMostrado) && <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">Precio original</span>}
           <div className="relative">
             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-gray-400">$</span>
             <input
@@ -118,7 +134,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
               type="number"
               min="0"
               step="0.01"
-              value={precio}
+              value={precioMostrado}
               onChange={(e) => { setPrecio(e.target.value); }}
               placeholder="Precio"
               readOnly={precioFijo}
@@ -127,15 +143,19 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
             />
           </div>
           </div>
-          {!unidad && <PrecioConDescuento precio={precio} descuento={descuento} />}
+          <PrecioConDescuento precio={precioMostrado} descuento={pctMostrado} />
         </div>
         <div className="flex gap-2">
           <CampoCantidad id="armador-cant" value={cantidad} onChange={setCantidad} title="Cantidad" className="rounded-lg!" />
-          <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} value={unidad && promoVigente ? redondearPct(descuentoFinal) : descuento} onChange={(e) => setDescuento(e.target.value)} title="% de descuento" className="rounded-lg!" />
+          <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} readOnly={descuentoFijo} value={promoVigente ? redondearPct(descuentoFinal) : descuento} onChange={(e) => setDescuento(e.target.value)} title={descuentoFijo ? 'Sólo se puede cambiar con obra social: tildá OB.SOC' : '% de descuento'} className="rounded-lg!" />
+          <label className="shrink-0 flex items-center gap-1.5 px-1 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap cursor-pointer select-none" title="Descuento por obra social">
+            <input type="checkbox" checked={esObraSocial} onChange={(e) => cambiarObraSocial(e.target.checked)} className="w-4 h-4 accent-teal-600" />
+            OB.SOC
+          </label>
         </div>
         <AvisoCantidad texto={cantidad} />
         {unidad
-          ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} promo={promoVigente} promoUnidad={promoUnidadPlex} />
+          ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} promo={promoVigente} promoUnidad={promoUnidadPlex} obraSocial={esObraSocial} />
           : <><AvisoPromo promo={promoVigente} /><AvisoCombo combo={combo} cantidad={cantidadNum} /></>}
         <button
           type="submit"

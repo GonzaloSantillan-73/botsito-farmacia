@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-29-armador-igual-que-carrito',
+    fecha: '2026-12-29',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'El Armador de mensaje funciona como el Carrito',
+    detalle: [
+      'El precio cambia con la cantidad y el campo *Desc.* está bloqueado: para escribir un descuento, tildá *OB.SOC*.'
+    ]
+  },
+  {
     id: '2026-12-29-estado-pedido-sin-etiquetas',
     fecha: '2026-12-29',
     tipo: 'mejora',
