@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-29-mensaje-dice-carrito',
+    fecha: '2026-12-29',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'El mensaje al cliente ahora dice Carrito',
+    detalle: [
+      'Al enviar desde el *Carrito*, el mensaje de WhatsApp empieza con *Carrito* en vez de *Cotización*.'
+    ]
+  },
+  {
     id: '2026-12-29-armador-igual-que-carrito',
     fecha: '2026-12-29',
     tipo: 'mejora',

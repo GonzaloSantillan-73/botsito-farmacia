@@ -18,7 +18,7 @@ export const formatearProductoParaMensaje = (p) => {
     `- ${p.nombre} (x${textoCantidad(p.cantidad, p.unidad)}):`,
     `  Precio ${p.unidad ? 'por unidad' : 'unitario'}: $${p.precio.toFixed(2)}`
   ];
-  const pct = p.etiqueta ? ` (${p.etiqueta})` : p.descuento > 0 ? ` (-${redondearPct(p.descuento)}%)` : '';
+  const pct = p.etiqueta ? ` (${p.etiqueta})` : p.descuento > 0 ? ` (-${redondearPct(p.descuento)}%${p.obraSocial ? ' desc/cob' : ''})` : '';
   lineas.push(`  Total: $${(bruto - descuento).toFixed(2)}${pct}`);
   return lineas.join('\n');
 };
@@ -97,7 +97,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const agregarAlMensaje = (e) => {
     e.preventDefault();
     if (!puedeAgregar) return;
-    onAgregarAlMensaje({ nombre: nombre.trim(), precio: unidad ? precioUnidad : precioNum, cantidad: cantidadNum, unidad, descuento: descuentoDe(item), etiqueta: comboAplicado(item) ? combo.etiqueta : undefined });
+    onAgregarAlMensaje({ nombre: nombre.trim(), precio: unidad ? precioUnidad : precioNum, cantidad: cantidadNum, unidad, descuento: descuentoDe(item), obraSocial: esObraSocial, etiqueta: comboAplicado(item) ? combo.etiqueta : undefined });
   };
 
   return (
