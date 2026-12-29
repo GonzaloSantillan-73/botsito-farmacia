@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-29-iconos-propios',
+    fecha: '2026-12-29',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Iconos más simples',
+    detalle: [
+      'Se reemplazaron los dibujos de colores del panel por iconos más simples, en el stock por sucursal y en las marcas de los archivos.'
+    ]
+  },
+  {
     id: '2026-12-29-stock-en-columnas',
     fecha: '2026-12-29',
     tipo: 'mejora',

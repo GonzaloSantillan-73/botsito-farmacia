@@ -182,9 +182,9 @@ export const STATUS_BADGES = {
 // el operador manualmente desde SaleStatusPanel. Se muestra como badge aparte
 // del estado del chat en el Directorio, el Historial y la vista del chat.
 export const SALE_STATUS_BADGES = {
-  concretada: { label: '✅ Venta Concretada', className: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400' },
-  no_concretada: { label: '❌ Venta No Concretada', className: 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-400' },
-  otra: { label: '💬 Otra Razón', className: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400' }
+  concretada: { label: 'Venta Concretada', className: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400' },
+  no_concretada: { label: 'Venta No Concretada', className: 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-400' },
+  otra: { label: 'Otra Razón', className: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400' }
 };
 
 // Estados "cerrados": la consulta ya terminó (por el operador o por inactividad).

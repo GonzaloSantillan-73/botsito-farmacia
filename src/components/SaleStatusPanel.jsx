@@ -39,7 +39,7 @@ export default function SaleStatusPanel({ activeConversation, total }) {
             saleStatus === 'concretada' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400'
           }`}
         >
-          {saleStatus === 'concretada' ? '✅ Venta concretada' : '❌ Venta no concretada'}
+          {saleStatus === 'concretada' ? 'Venta concretada' : 'Venta no concretada'}
         </div>
       )}
 

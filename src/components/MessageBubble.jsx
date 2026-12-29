@@ -3,11 +3,12 @@ import { Image as ImageIcon, FileText, Loader2, MapPin, Download, Eye, ShieldAle
 import { renderWhatsAppText } from '../lib/whatsappFormat';
 import { adminFetch } from '../lib/adminAuth';
 import { extraerLinkReceta } from '../lib/linkReceta';
+import { IconoComprobante, IconoReceta, IconoUbicacion } from './Iconos';
 
 const TAG_LABELS = {
-  comprobante: { texto: '🧾 Comprobante', className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' },
-  receta: { texto: '📋 Receta', className: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-400' },
-  ubicacion: { texto: '📍 Ubicación', className: 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-400' }
+  comprobante: { Icono: IconoComprobante, texto: 'Comprobante', className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' },
+  receta: { Icono: IconoReceta, texto: 'Receta', className: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-400' },
+  ubicacion: { Icono: IconoUbicacion, texto: 'Ubicación', className: 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-400' }
 };
 
 // Etiqueta legible del tipo de archivo, para el placeholder de "Archivo
@@ -94,7 +95,7 @@ export function AttachmentTagControls({ msg, onTag, tagging }) {
       {/* El badge de estado sólo aparece si el archivo ya tiene una marca asignada, para no ensuciar la interfaz cuando no hace falta. */}
       {tagActual && (
         <span className={`text-[10px] font-medium px-2 py-1 rounded-full whitespace-nowrap ${tagActual.className}`}>
-          {tagActual.texto}
+          <tagActual.Icono className="mr-1" />{tagActual.texto}
         </span>
       )}
     </div>
@@ -234,11 +235,11 @@ export function MapsLinkPreview({ url, senderType, texto }) {
 // comporten de forma idéntica.
 // Texto corto que representa un mensaje dentro de una cita (respuesta a un
 // mensaje puntual): el texto, o una etiqueta si es un adjunto.
-const ETIQUETAS_CITA = { image: '📷 Imagen', video: '🎥 Video', audio: '🎤 Nota de voz', document: '📎 Archivo', pdf: '📄 PDF', location: '📍 Ubicación' };
+const ETIQUETAS_CITA = { image: 'Imagen', video: 'Video', audio: 'Nota de voz', document: 'Archivo', pdf: 'PDF', location: 'Ubicación' };
 export const resumenParaCita = (m) => {
   if (!m) return 'Este mensaje no está cargado en esta vista.';
   const texto = (m.message_text || '').trim();
-  const etiqueta = (m.media_url || m.media_type === 'location') ? (esSticker(m) ? '🏷️ Sticker' : esGif(m) ? '🎞️ GIF' : ETIQUETAS_CITA[m.media_type]) : null;
+  const etiqueta = (m.media_url || m.media_type === 'location') ? (esSticker(m) ? 'Sticker' : esGif(m) ? 'GIF' : ETIQUETAS_CITA[m.media_type]) : null;
   if (etiqueta && texto && m.media_type !== 'audio' && m.media_type !== 'location') return `${etiqueta} · ${texto}`;
   return etiqueta || texto || 'Mensaje';
 };

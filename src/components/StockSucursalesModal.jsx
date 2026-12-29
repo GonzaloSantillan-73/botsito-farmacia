@@ -3,12 +3,13 @@ import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
 import { X, Loader2 } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
+import { IconoAlcanza, IconoParte, IconoNada } from './Iconos';
 import { pedidoPorProducto, clasificar, textoPedido, textoHay } from './stockSucursales';
 
 const GRUPOS = [
-  { clave: 'todo', titulo: '✅ Tienen todo', tituloUno: '✅ Tienen la cantidad' },
-  { clave: 'parte', titulo: '⚠️ Tienen una parte', tituloUno: '⚠️ No llegan a la cantidad' },
-  { clave: 'nada', titulo: '❌ No tienen nada', tituloUno: '❌ No tienen' }
+  { clave: 'todo', Icono: IconoAlcanza, color: 'text-emerald-600 dark:text-emerald-400', titulo: 'Tienen todo', tituloUno: 'Tienen la cantidad' },
+  { clave: 'parte', Icono: IconoParte, color: 'text-amber-600 dark:text-amber-400', titulo: 'Tienen una parte', tituloUno: 'No llegan a la cantidad' },
+  { clave: 'nada', Icono: IconoNada, color: 'text-rose-600 dark:text-rose-400', titulo: 'No tienen nada', tituloUno: 'No tienen' }
 ];
 
 // Qué sucursales tienen los productos del carrito (o uno solo). Se consulta a
@@ -65,7 +66,7 @@ export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
           )}
           {grupos && GRUPOS.filter(g => grupos[g.clave].length > 0).map(g => (
             <section key={g.clave} className="space-y-1.5">
-              <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">{uno ? g.tituloUno : g.titulo}</h4>
+              <h4 className="flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-gray-100"><g.Icono className={g.color} />{uno ? g.tituloUno : g.titulo}</h4>
               {uno && (
                 // Mismos anchos y márgenes que las filas, para que queden alineados.
                 <div className="flex gap-2 px-3 border-x border-transparent text-[11px] font-semibold uppercase text-gray-500 dark:text-gray-400">

@@ -848,7 +848,7 @@ function App() {
       }
 
       // Update conversation timestamp & last_message
-      const previewText = mediaUrl ? `📎 Archivo enviado${inputToSave ? ' - ' + inputToSave : ''}` : inputToSave;
+      const previewText = mediaUrl ? `Archivo enviado${inputToSave ? ' - ' + inputToSave : ''}` : inputToSave;
 
       const updates = {
         updated_at: new Date().toISOString(),
