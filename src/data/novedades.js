@@ -51,16 +51,6 @@ export const NOVEDADES = [
     ]
   },
   {
-    id: '2026-12-29-stock-con-unidades',
-    fecha: '2026-12-29',
-    tipo: 'mejora',
-    para: 'todos',
-    titulo: 'El stock por sucursal muestra las unidades',
-    detalle: [
-      'Al lado de las cajas ahora se ve cuántas unidades son en total, por ejemplo *2 cajas (20 u)*.'
-    ]
-  },
-  {
     id: '2026-12-29-mensaje-dice-carrito',
     fecha: '2026-12-29',
     tipo: 'mejora',

@@ -36,7 +36,7 @@ export default function AvisoStock({ producto, sucursalId, cantidad, unidad, enC
   if (alcanza(pedido, hay)) return null;
   return (
     <p role="alert" className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
-      Falta stock: en la sucursal {hay.cajas > 0 || hay.sueltas > 0 ? `hay ${textoHay(hay, producto.porCaja)}` : 'no hay'}
+      Falta stock: en la sucursal {hay.cajas > 0 || hay.sueltas > 0 ? `hay ${textoHay(hay)}` : 'no hay'}
       {enCarrito.some(i => i.plexId === plexId) && ' (contando lo que ya está en el carrito)'}.
     </p>
   );
