@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-29-precio-segun-cantidad',
+    fecha: '2026-12-29',
+    tipo: 'correccion',
+    para: 'todos',
+    titulo: 'El precio del Carrito cambia con la cantidad',
+    detalle: [
+      'Al elegir un producto de la lista, el precio de arriba muestra el importe de lo que cargaste en *Cant.*, sean cajas o unidades.'
+    ]
+  },
+  {
     id: '2026-12-29-descuento-solo-con-obra-social',
     fecha: '2026-12-29',
     tipo: 'mejora',

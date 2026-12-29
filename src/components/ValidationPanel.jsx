@@ -198,6 +198,13 @@ export default function ValidationPanel({
     : nueva.unidad ? promoUnidadPlex?.pct ?? 0 : promoVigente.pct;
   // El combo no corre con obra social.
   const combo = precioFijo && !nueva.unidad && !esObraSocial ? comboPlex : null;
+  // Con un producto de Plex el campo (bloqueado) muestra el importe de la
+  // cantidad cargada; a mano muestra el precio que se está escribiendo.
+  const porUnidad = nueva.unidad && precioUnidad > 0;
+  const precioMostrado = precioFijo
+    ? String(Math.round((porUnidad ? precioUnidad : parseFloat(newItemPrice)) * (nueva.cantidad || 1) * 100) / 100)
+    : newItemPrice;
+  const pctMostrado = descuentoDe({ combo, quantity: nueva.cantidad, unidad: nueva.unidad, discount: descuentoNuevo });
   const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || (precioUnidad > 0 && !esObraSocial));
 
   const cambiarObraSocial = (tildado) => {
@@ -840,18 +847,18 @@ export default function ValidationPanel({
                   <div ref={filasRef} className="col-span-12 min-w-0 space-y-2">
                   <div className="flex gap-2">
                   <div className="flex-1">
-                    {hayDescuento(newItemPrice, newItemDiscount) && <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">Precio original</span>}
+                    {hayDescuento(precioMostrado, pctMostrado) && <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-0.5">Precio original</span>}
                     <div className="relative">
                       <span className="absolute left-2 top-2 text-gray-500 text-sm">$</span>
                       <input
                         type="number"
                         min="0"
                         placeholder="Precio" autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
-                        style={anchoNumero(newItemPrice || 'Precio', '2.25rem')}
+                        style={anchoNumero(precioMostrado || 'Precio', '2.25rem')}
                         className={`w-full text-sm pl-6 p-2 ${SIN_FLECHAS} border border-gray-300 dark:border-gray-600 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none ${precioFijo ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : 'dark:bg-gray-900'}`}
                         readOnly={precioFijo}
                         title={precioFijo ? 'Precio de Plex: no se puede modificar' : undefined}
-                        value={newItemPrice}
+                        value={precioMostrado}
                         onKeyDown={e => { if (['-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); }}
                         onChange={e => {
                           const raw = e.target.value;
@@ -864,7 +871,7 @@ export default function ValidationPanel({
                       />
                     </div>
                   </div>
-                  {!nueva.unidad && <PrecioConDescuento precio={newItemPrice} descuento={newItemDiscount} />}
+                  <PrecioConDescuento precio={precioMostrado} descuento={pctMostrado} />
                   </div>
                   <div className="flex gap-2">
                   <CampoCantidad value={newItemQuantity} onChange={setNewItemQuantity} title="Cantidad" />
