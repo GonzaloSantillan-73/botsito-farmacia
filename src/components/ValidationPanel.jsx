@@ -210,6 +210,8 @@ export default function ValidationPanel({
 
   const cambiarObraSocial = (tildado) => {
     setEsObraSocial(tildado);
+    // Al tildar queda el mismo número que se venía viendo.
+    if (tildado && promoVigente) setNewItemDiscount(String(redondearPct(descuentoNuevo)));
     // Al destildar se va lo escrito a mano y vuelve el descuento de la promo.
     if (!tildado) setNewItemDiscount(String(newItemPromo?.pct ?? 0));
   };
@@ -884,7 +886,7 @@ export default function ValidationPanel({
                     onChange={e => {
                       const raw = e.target.value;
                       if (raw === '') { setNewItemDiscount(''); return; }
-                      const clamped = Math.min(100, Math.max(0, Number(raw)));
+                      const clamped = Math.min(100, Math.max(0, Math.trunc(Number(raw))));
                       setNewItemDiscount(String(clamped));
                     }}
                   />

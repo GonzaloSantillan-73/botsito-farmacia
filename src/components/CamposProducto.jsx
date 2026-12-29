@@ -91,7 +91,7 @@ export function AvisoUnidades({ cantidad, precioUnidad, descuento = 0, promo, pr
     <p className="text-[11px] text-teal-700 dark:text-teal-400">
       {cantidad} u × {pesos(precioUnidad)} = {pesos(cantidad * precioUnidad * (1 - descuento / 100))}.
       {promo && (promoUnidad
-        ? ` Con promo por unidad (${Math.round(promoUnidad.pct * 100) / 100}%)${promoUnidad.texto ? `: ${promoUnidad.texto}` : ''}. Si no corresponde, poné 0 en %.`
+        ? ` Con promo por unidad (${Math.round(promoUnidad.pct)}%)${promoUnidad.texto ? `: ${promoUnidad.texto}` : ''}. Si no corresponde, poné 0 en %.`
         : ' La promo es sólo por caja.')}
     </p>
   );
@@ -107,9 +107,11 @@ export function CampoDescuento({ value, onChange, className = '', angosto = fals
         type="number"
         min="0"
         max="100"
-        step="any"
+        step="1"
         placeholder="0"
         {...props}
+        // Sólo enteros: no deja escribir coma, punto, signo ni exponente.
+        onKeyDown={(e) => { if (['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); }}
         autoComplete="off"
         data-lpignore="true"
         data-1p-ignore="true"

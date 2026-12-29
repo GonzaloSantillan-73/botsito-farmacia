@@ -69,6 +69,8 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
 
   const cambiarObraSocial = (tildado) => {
     setEsObraSocial(tildado);
+    // Al tildar queda el mismo número que se venía viendo.
+    if (tildado && promoVigente) setDescuento(String(redondearPct(descuentoFinal)));
     // Al destildar se va lo escrito a mano y vuelve el descuento de la promo.
     if (!tildado) setDescuento(String(promo?.pct ?? 0));
   };
@@ -150,7 +152,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
         </div>
         <div className="flex gap-2">
           <CampoCantidad id="armador-cant" value={cantidad} onChange={setCantidad} title="Cantidad" className="rounded-lg!" />
-          <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} readOnly={descuentoFijo} value={promoVigente ? redondearPct(descuentoFinal) : descuento} onChange={(e) => setDescuento(e.target.value)} title={descuentoFijo ? 'Sólo se puede cambiar con obra social: tildá OB.SOC' : '% de descuento'} className="rounded-lg!" />
+          <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} readOnly={descuentoFijo} value={promoVigente ? redondearPct(descuentoFinal) : descuento} onChange={(e) => setDescuento(e.target.value && String(Math.min(100, Math.max(0, Math.trunc(Number(e.target.value))))))} title={descuentoFijo ? 'Sólo se puede cambiar con obra social: tildá OB.SOC' : '% de descuento'} className="rounded-lg!" />
           <label className="shrink-0 flex items-center gap-1.5 px-1 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap cursor-pointer select-none" title="Descuento por obra social">
             <input type="checkbox" checked={esObraSocial} onChange={(e) => cambiarObraSocial(e.target.checked)} className="w-4 h-4 accent-teal-600" />
             OB.SOC

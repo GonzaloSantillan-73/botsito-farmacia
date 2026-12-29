@@ -31,7 +31,8 @@ const textoPromo = (promo) => {
   return `Promo ${valor || promo.nombre}${porUnidad}${condiciones}${hasta}`;
 };
 
-export const redondearPct = (pct) => Math.round(pct * 100) / 100;
+// Los descuentos se muestran siempre enteros (el precio se calcula con el % exacto).
+export const redondearPct = (pct) => Math.round(pct);
 
 // La promo más barata con precio propio (las combinadas, tipo 3x2, no traen
 // precio y no se aplican solas). Se expresa como % de descuento sobre el PVP,
