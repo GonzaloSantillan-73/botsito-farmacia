@@ -24,16 +24,6 @@ const MENSAJES_DEFAULT = {
   '/demora': '⚠️ Puede que tu pedido demore un poco más de lo esperado. Ante cualquier inconveniente, escribinos por acá y te ayudamos enseguida.'
 };
 
-const PAGO_BADGES = {
-  pendiente: { label: 'Pendiente', className: 'bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-400' },
-  confirmado: { label: 'Confirmado', className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' }
-};
-const ENTREGA_BADGES = {
-  armando: { label: 'Armando', className: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400' },
-  enviado: { label: 'Enviado', className: 'bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-400' }
-};
-const BADGE_VACIO = { label: 'Sin iniciar', className: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' };
-
 // Toda venta se cobra por transferencia (Alias): no hay otros medios de
 // pago para elegir, así que este valor queda fijo al confirmar el pago.
 const MEDIO_PAGO_UNICO = 'Transferencia';
@@ -119,10 +109,6 @@ export default function OrderStatusPanel({ activeConversation, handleSendMessage
     handleSendMessage?.(textoDemora);
   };
 
-  const pagoBadge = PAGO_BADGES[activeConversation.payment_status] || BADGE_VACIO;
-  const entregaBadge = ENTREGA_BADGES[activeConversation.order_status] || BADGE_VACIO;
-
-
   return (
     <div className={`p-6 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 ${esModoBot ? 'opacity-60' : ''}`}>
       {/* Siempre abierto: no se puede plegar. Sólo queda oculto mientras el
@@ -139,11 +125,6 @@ export default function OrderStatusPanel({ activeConversation, handleSendMessage
 
       {!esModoBot && (
         <div className="animate-fade-in-up mt-3">
-          <div className="flex items-center gap-2 mb-4 text-xs">
-            <span className={`px-2 py-1 rounded-full font-medium ${pagoBadge.className}`}>Pago: {pagoBadge.label}</span>
-            <span className={`px-2 py-1 rounded-full font-medium ${entregaBadge.className}`}>Entrega: {entregaBadge.label}</span>
-          </div>
-
           <div className="grid grid-cols-2 gap-2">
             {PASOS.map((paso, i) => {
               const Icon = paso.icon;

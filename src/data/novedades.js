@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-29-estado-pedido-sin-etiquetas',
+    fecha: '2026-12-29',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Estado del Pedido más limpio',
+    detalle: [
+      'Se quitaron las etiquetas de *Pago* y *Entrega*. El paso en el que está el pedido se sigue viendo en el botón pintado.'
+    ]
+  },
+  {
     id: '2026-12-29-precio-segun-cantidad',
     fecha: '2026-12-29',
     tipo: 'correccion',
