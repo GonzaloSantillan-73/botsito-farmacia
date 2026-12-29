@@ -71,6 +71,33 @@ export const stockPorProducto = async (ids) => {
   return Object.fromEntries(unicos.map((id, i) => [id, detalles[i].sucursales || []]));
 };
 
+// Marca en cada resultado del buscador si la sucursal tiene algo (enMiSucursal).
+// La búsqueda sólo trae el total, así que hay que pedir el detalle de cada
+// producto; se guarda un minuto para no repetirlo en cada letra que se escribe.
+// Si un detalle falla, ese producto queda sin marcar.
+const VIGENCIA_STOCK_MS = 60 * 1000;
+const stockReciente = new Map();
+
+const detalleReciente = async (id) => {
+  const guardado = stockReciente.get(id);
+  if (guardado && Date.now() - guardado.desde < VIGENCIA_STOCK_MS) return guardado.sucursales;
+  const { sucursales = [] } = await consultar(`/productos/${encodeURIComponent(id)}/stock`);
+  if (stockReciente.size >= 500) stockReciente.clear();
+  stockReciente.set(id, { sucursales, desde: Date.now() });
+  return sucursales;
+};
+
+export const marcarStockSucursal = (productos, plexSucursalId) => Promise.all(productos.map(async (p) => {
+  // Sin stock en ninguna: no hace falta consultar.
+  if (p.stock && !p.stock.sucursalesConStock) return { ...p, enMiSucursal: false };
+  try {
+    const fila = (await detalleReciente(p.id)).find(f => Number(f.sucursalId) === Number(plexSucursalId));
+    return { ...p, enMiSucursal: fila?.cajas > 0 || fila?.unidadesSueltas > 0 };
+  } catch {
+    return p;
+  }
+}));
+
 // La API no tiene un listado de sucursales: la única forma de conocer los ID y
 // sus nombres es juntar los que aparecen en el detalle de stock de productos de
 // mucha rotación (los que están en más sucursales).

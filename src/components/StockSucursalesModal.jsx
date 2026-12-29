@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useCapaEsc } from '../lib/teclado';
 import { createPortal } from 'react-dom';
-import { X, Loader2, Send } from 'lucide-react';
+import { X, Loader2 } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
-import { confirmDialog } from '../lib/dialogService';
 import { pedidoPorProducto, clasificar, textoPedido, textoHay } from './stockSucursales';
 
 const GRUPOS = [
@@ -13,15 +12,13 @@ const GRUPOS = [
 ];
 
 // Qué sucursales tienen los productos del carrito (o uno solo). Se consulta a
-// Plex al abrir. Con onDerivar, cada sucursal se puede elegir como destino
-// (la confirmación avisa qué le falta o no se pudo consultar).
-export default function StockSucursalesModal({ items, miSucursalId, onDerivar, onClose }) {
+// Plex al abrir.
+export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
   useCapaEsc(true, onClose, { flechas: true });
   const [pedido] = useState(() => pedidoPorProducto(items));
   const aMano = items.filter(i => !i.plexId).map(i => i.name);
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState('');
-  const [derivando, setDerivando] = useState(null);
 
   useEffect(() => {
     if (pedido.length === 0) return;
@@ -38,24 +35,6 @@ export default function StockSucursalesModal({ items, miSucursalId, onDerivar, o
     })();
     return () => { vigente = false; };
   }, [pedido]);
-
-  const derivar = async (sucursal) => {
-    const avisos = [
-      sucursal.faltan.length > 0 && `Le falta:\n${sucursal.faltan.map(p => `• ${p.nombre} (pide ${textoPedido(p)}, ${textoHay(sucursal.stock[p.plexId])})`).join('\n')}`,
-      aMano.length > 0 && `No se verificó (cargado a mano):\n${aMano.map(n => `• ${n}`).join('\n')}`
-    ].filter(Boolean);
-    const mensaje = [`¿Derivar esta consulta a ${sucursal.nombre}?`, ...avisos].join('\n\n');
-    if (!(await confirmDialog(mensaje, { confirmText: 'Derivar' }))) return;
-    setDerivando(sucursal.id);
-    setError('');
-    try {
-      await onDerivar(sucursal.id);
-      onClose();
-    } catch (err) {
-      setError(err.message || 'No se pudo derivar la consulta.');
-      setDerivando(null);
-    }
-  };
 
   const uno = pedido.length === 1;
   const grupos = datos && clasificar(pedido, datos.sucursales);
@@ -99,11 +78,6 @@ export default function StockSucursalesModal({ items, miSucursalId, onDerivar, o
                   </div>
                   {/* Con un solo producto, la cantidad va a la derecha: una línea por sucursal. */}
                   {uno && <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{textoHay(s.stock[pedido[0].plexId])}</span>}
-                  {onDerivar && g.clave !== 'nada' && s.id !== miSucursalId && s.abierta_ahora && (
-                    <button type="button" onClick={() => derivar(s)} disabled={derivando !== null} className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-50">
-                      {derivando === s.id ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} Derivar
-                    </button>
-                  )}
                 </div>
               ))}
             </section>

@@ -199,10 +199,11 @@ export default function BuscadorProducto({ value, onChange, onElegir, className,
                   className={`px-2.5 py-2 cursor-pointer hover:bg-teal-50 dark:hover:bg-teal-950 ${i === marcado ? 'bg-teal-50 dark:bg-teal-950' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-semibold text-gray-800 dark:text-gray-100">{p.nombre}</span>
+                    <span className={`text-xs font-semibold ${p.enMiSucursal === false ? 'text-rose-600 dark:text-rose-400' : 'text-gray-800 dark:text-gray-100'}`}>{p.nombre}</span>
                     <span className="text-xs font-bold text-teal-700 dark:text-teal-400 whitespace-nowrap tabular-nums">{pesos(p.precio)}</span>
                   </div>
                   <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                    {p.enMiSucursal === false && <span className="font-semibold text-rose-600 dark:text-rose-400">No hay en tu sucursal · </span>}
                     {[p.laboratorio, textoStock(p.stock)].filter(Boolean).join(' · ')}
                   </p>
                   {p.promociones?.map((promo, j) => (

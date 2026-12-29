@@ -20,7 +20,7 @@ import { resolverNombresPorTelefono } from '../services/clientes.js';
 import { extraerCoordenadasDeUrl } from '../services/mapsLocation.js';
 import { extraerLinkReceta } from '../services/linkReceta.js';
 import { requireAuth, requireAdminRole, blockAdminRole } from './adminAuth.js';
-import { buscarProductos, stockPorProducto } from '../services/apiPrecios.js';
+import { buscarProductos, stockPorProducto, marcarStockSucursal } from '../services/apiPrecios.js';
 
 const router = express.Router();
 
@@ -478,7 +478,12 @@ router.post('/conversations/:id/derivar', requireAuth, blockAdminRole, async (re
 // Sugerencias del campo "Medicamento / Producto" (sólo consulta, ver apiPrecios.js).
 router.get('/productos/buscar', requireAuth, async (req, res) => {
   try {
-    res.json(await buscarProductos(req.query.q));
+    const respuesta = await buscarProductos(req.query.q);
+    // El admin no tiene sucursal propia: ve los resultados sin marcar.
+    const mia = req.admin.sucursalId
+      && (await getSucursalesActivas()).find(s => s.id === req.admin.sucursalId);
+    if (mia?.plex_sucursal_id) respuesta.resultados = await marcarStockSucursal(respuesta.resultados, mia.plex_sucursal_id);
+    res.json(respuesta);
   } catch (error) {
     console.error('[API] Error buscando productos:', error.message);
     res.status(502).json({ error: error.message });

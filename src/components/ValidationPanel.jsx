@@ -39,9 +39,7 @@ export default function ValidationPanel({
   onCloseMobile,
   // true = el chat se abrió desde el Directorio de Clientes: arriba se
   // muestran los datos de la consulta (inicio, demora, venta, etc.).
-  mostrarDatosConsulta = false,
-  // Manda lo que esté por salir antes de derivar (igual que en el chat).
-  onEnviarPendiente
+  mostrarDatosConsulta = false
 }) {
   // Renglones que se están consultando en la ventana de stock (null = cerrada).
   const [itemsStock, setItemsStock] = useState(null);
@@ -356,16 +354,6 @@ export default function ValidationPanel({
   // aparte (nueva conversación), no algo que se pueda sumar a lo ya cobrado.
   const pagoConfirmado = activeConversation?.payment_status === 'confirmado';
 
-  const derivarDesdeStock = async (sucursalId) => {
-    await onEnviarPendiente?.();
-    const res = await adminFetch(`/api/conversations/${activeConversation.id}/derivar`, {
-      method: 'POST',
-      body: JSON.stringify({ sucursalId })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'No se pudo derivar la consulta.');
-  };
-
   const handleSendQuote = async () => {
     if (quoteItems.length === 0 || enviandoCotizacion) return;
     setEnviandoCotizacion(true);
@@ -482,9 +470,6 @@ export default function ValidationPanel({
         <StockSucursalesModal
           items={itemsStock}
           miSucursalId={getStaffSucursalId()}
-          // Solo se deriva mirando el carrito entero: con un producto suelto de
-          // un carrito más grande, la sucursal podría no tener el resto.
-          onDerivar={activeConversation?.sucursal_id && itemsStock.length === quoteItems.length ? derivarDesdeStock : undefined}
           onClose={() => setItemsStock(null)}
         />
       )}
