@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-29-aviso-falta-stock-al-cargar',
+    fecha: '2026-12-29',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Aviso de falta de stock al cargar la cantidad',
+    detalle: [
+      'En el *Carrito* y el *Armador de mensaje*, si la cantidad supera lo que tiene la sucursal, aparece debajo un aviso en rojo con lo que hay. El producto se puede agregar igual.'
+    ]
+  },
+  {
     id: '2026-12-29-stock-con-unidades',
     fecha: '2026-12-29',
     tipo: 'mejora',

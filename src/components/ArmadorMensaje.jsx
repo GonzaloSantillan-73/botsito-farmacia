@@ -3,6 +3,7 @@ import { useCapaEsc } from '../lib/teclado';
 import { ShoppingBag, X, CornerDownLeft } from 'lucide-react';
 import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, AvisoUnidades, AvisoCantidad } from './CamposProducto';
 import BuscadorProducto, { AvisoPromo, mejorPromo, mejorPromoUnidad, mejorCombo, AvisoCombo, redondearPct } from './BuscadorProducto';
+import AvisoStock from './AvisoStock';
 import { leerCantidad, textoCantidad, descuentoDe, comboAplicado } from './unidades';
 
 // Armador de mensajes: arma UN producto (nombre, precio, cantidad y % de
@@ -30,7 +31,7 @@ const SIN_AUTOCOMPLETAR = { autoComplete: 'off', autoCorrect: 'off', spellCheck:
 
 const inputClase = 'w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500';
 
-export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
+export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId }) {
   useCapaEsc(true, onClose, { modal: false });
   const [nombre, setNombre] = useState('');
   const [precio, setPrecio] = useState('');
@@ -41,6 +42,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
   const [precioUnidadPlex, setPrecioUnidadPlex] = useState(null);
   const [promoUnidadPlex, setPromoUnidadPlex] = useState(null);
   const [comboPlex, setComboPlex] = useState(null);
+  const [productoPlex, setProductoPlex] = useState(null);
 
   const precioNum = parseFloat(precio);
   const { cantidad: cantidadNum, unidad } = leerCantidad(cantidad);
@@ -73,6 +75,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
 
   const elegirProducto = (p) => {
     const mejor = mejorPromo(p);
+    setProductoPlex({ plexId: p.id, porCaja: p.unidadesPorCaja });
     setNombre(p.nombre);
     setPrecio(String(p.precio));
     setDescuento(String(mejor?.pct ?? 0));
@@ -154,6 +157,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose }) {
           </label>
         </div>
         <AvisoCantidad texto={cantidad} />
+        <AvisoStock producto={precioFijo ? productoPlex : null} sucursalId={sucursalId} cantidad={cantidadNum} unidad={unidad} />
         {unidad
           ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} promo={promoVigente} promoUnidad={promoUnidadPlex} obraSocial={esObraSocial} />
           : <><AvisoPromo promo={promoVigente} /><AvisoCombo combo={combo} cantidad={cantidadNum} /></>}

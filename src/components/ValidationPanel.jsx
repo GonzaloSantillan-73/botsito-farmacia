@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { adminFetch, getStaffSucursalId } from '../lib/adminAuth';
 import StockSucursalesModal from './StockSucursalesModal';
 import { pedidoPorProducto, alcanza, textoHay } from './stockSucursales';
+import AvisoStock from './AvisoStock';
 import { armarBorrador, leerBorrador } from './borradorCotizador';
 import { formatPhone } from '../lib/formatPhone';
 import ClientNotesPanel from './ClientNotesPanel';
@@ -903,6 +904,7 @@ export default function ValidationPanel({
                   </div>
                   </div>
                   <div className="col-span-12 empty:hidden"><AvisoCantidad texto={newItemQuantity} /></div>
+                  <div className="col-span-12 empty:hidden"><AvisoStock producto={precioFijo ? productoPlex : null} sucursalId={sucursalQueAtiende} cantidad={nueva.cantidad} unidad={nueva.unidad} enCarrito={quoteItems} /></div>
                   {nueva.unidad ? (
                     <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={descuentoNuevo} promo={promoVigente} promoUnidad={promoUnidadPlex} obraSocial={esObraSocial} /></div>
                   ) : (promoVigente || combo) && (

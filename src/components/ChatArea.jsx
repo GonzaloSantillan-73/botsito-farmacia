@@ -1021,6 +1021,7 @@ export default function ChatArea({
             {showArmador && (
               <ArmadorMensaje
                 onAgregarAlMensaje={agregarProductoAlMensaje}
+                sucursalId={activeConversation?.sucursal_id || getStaffSucursalId()}
                 onClose={() => { setShowArmador(false); }}
               />
             )}
