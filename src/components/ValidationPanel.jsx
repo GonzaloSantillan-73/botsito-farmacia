@@ -4,6 +4,7 @@ import { CheckCircle, XCircle, User, Phone, Info, Image as ImageIcon, Calculator
 import { supabase } from '../lib/supabase';
 import { adminFetch, getStaffSucursalId } from '../lib/adminAuth';
 import StockSucursalesModal from './StockSucursalesModal';
+import { pedidoPorProducto, alcanza, textoHay } from './stockSucursales';
 import { armarBorrador, leerBorrador } from './borradorCotizador';
 import { formatPhone } from '../lib/formatPhone';
 import ClientNotesPanel from './ClientNotesPanel';
@@ -340,6 +341,40 @@ export default function ValidationPanel({
   const handleLimpiarCotizacion = async () => {
     if (quoteItems.length > 0 && !(await confirmDialog('¿Vaciar el cotizador? Se van a borrar los productos cargados.', { danger: true, confirmText: 'Vaciar' }))) return;
     resetCotizacion();
+  };
+
+  // Stock de lo que hay en el carrito, para marcar en rojo lo que no tiene la
+  // sucursal que atiende la consulta. La respuesta trae todas las sucursales,
+  // así que al derivar el chat cambia solo, sin volver a consultar.
+  const [stockCarrito, setStockCarrito] = useState([]);
+  const idsCarrito = [...new Set(quoteItems.map(item => item.plexId).filter(Boolean))].sort().join(',');
+  React.useEffect(() => {
+    setStockCarrito([]);
+    if (!idsCarrito) return undefined;
+    let vigente = true;
+    (async () => {
+      try {
+        // La API acepta hasta 20 productos por consulta.
+        const res = await adminFetch('/api/productos/stock', { method: 'POST', body: JSON.stringify({ ids: idsCarrito.split(',').slice(0, 20) }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        if (vigente) setStockCarrito(data.sucursales);
+      } catch (err) {
+        console.error('No se pudo consultar el stock del carrito:', err.message);
+      }
+    })();
+    return () => { vigente = false; };
+  }, [idsCarrito]);
+
+  const sucursalQueAtiende = activeConversation?.sucursal_id || getStaffSucursalId();
+  const stockPropio = stockCarrito.find(s => s.id === sucursalQueAtiende)?.stock;
+  const pedidoCarrito = pedidoPorProducto(quoteItems);
+  // Texto del aviso, o null si alcanza o no se sabe.
+  const faltaStock = (item) => {
+    const hay = stockPropio?.[item.plexId];
+    // Sin dato (cargado a mano, sin respuesta o pasado el límite): no se marca.
+    if (!hay || alcanza(pedidoCarrito.find(p => p.plexId === item.plexId), hay)) return null;
+    return hay.cajas > 0 || hay.sueltas > 0 ? `No alcanza en la sucursal (hay ${textoHay(hay)})` : 'No hay en la sucursal';
   };
 
   const subtotal = quoteItems.reduce((acc, item) => acc + (precioDe(item) * item.quantity), 0);
@@ -871,9 +906,12 @@ export default function ValidationPanel({
                 {/* Lista de Items */}
                 {quoteItems.length > 0 && (
                   <div className="mt-4 space-y-2 max-h-48 overflow-y-auto pr-1 scrollbar-thin">
-                    {quoteItems.map(item => (
+                    {quoteItems.map(item => {
+                      const falta = faltaStock(item);
+                      return (
                       <div key={item.id} className="bg-gray-50 dark:bg-gray-900 p-2 rounded border border-gray-100 dark:border-gray-700 text-sm">
-                        <span className="font-medium text-gray-800 dark:text-gray-200 block truncate">{item.name}</span>
+                        <span className={`font-medium block truncate ${falta ? 'text-rose-600 dark:text-rose-400' : 'text-gray-800 dark:text-gray-200'}`}>{item.name}</span>
+                        {falta && <span className="block text-xs font-semibold text-rose-600 dark:text-rose-400">{falta}</span>}
                         {/* El nombre puede cortarse; los números no: si no
                             entran al lado, bajan de renglón. */}
                         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -894,7 +932,8 @@ export default function ValidationPanel({
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
