@@ -18,7 +18,7 @@ const textoStock = (stock) => {
   const cajas = stock?.cajas || 0;
   const sueltas = stock?.unidadesSueltas || 0;
   if (!cajas && !sueltas) return 'Sin stock en sucursales';
-  const cantidad = `${cajas} ${cajas === 1 ? 'caja' : 'cajas'}${sueltas ? ` + ${sueltas} sueltas` : ''}`;
+  const cantidad = `${cajas} ${cajas === 1 ? 'caja' : 'cajas'}${sueltas ? ` + ${sueltas} u` : ''}`;
   const n = stock.sucursalesConStock;
   return `${cantidad} en ${n} ${n === 1 ? 'sucursal' : 'sucursales'}`;
 };

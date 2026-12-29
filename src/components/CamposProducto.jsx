@@ -21,7 +21,7 @@ function useCantidadVisible(texto) {
   };
 }
 
-const AYUDA_CANTIDAD = 'Cajas: 2. Unidades sueltas: punto adelante (.2)';
+const AYUDA_CANTIDAD = 'Cajas: 2. Unidades: punto adelante (.2)';
 
 // Cantidad ya cargada en el carrito. Si se borra, al salir vuelve a la última
 // válida. `permiteUnidad`: el producto tiene precio por unidad.

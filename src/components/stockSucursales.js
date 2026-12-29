@@ -44,6 +44,6 @@ export const textoHay = (stock, porCaja) => {
   const cajas = Math.max(0, stock?.cajas || 0);
   const sueltas = Math.max(0, stock?.sueltas || 0);
   if (!cajas && !sueltas) return 'no hay';
-  const texto = [cajas && `${cajas} ${cajas === 1 ? 'caja' : 'cajas'}`, sueltas && `${sueltas} sueltas`].filter(Boolean).join(' + ');
+  const texto = [cajas && `${cajas} ${cajas === 1 ? 'caja' : 'cajas'}`, sueltas && `${sueltas} u`].filter(Boolean).join(' + ');
   return porCaja > 1 && cajas ? `${texto} (${cajas * porCaja + sueltas} u)` : texto;
 };
