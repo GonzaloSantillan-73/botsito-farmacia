@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-29-stock-en-columnas',
+    fecha: '2026-12-29',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'El stock por sucursal se ve en columnas',
+    detalle: [
+      'Al consultar un producto, hay una columna *Cajas* y otra *Unidades*, con las unidades sueltas de cada sucursal.'
+    ]
+  },
+  {
     id: '2026-12-29-aviso-falta-stock-al-cargar',
     fecha: '2026-12-29',
     tipo: 'mejora',

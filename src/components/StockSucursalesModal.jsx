@@ -66,6 +66,14 @@ export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
           {grupos && GRUPOS.filter(g => grupos[g.clave].length > 0).map(g => (
             <section key={g.clave} className="space-y-1.5">
               <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">{uno ? g.tituloUno : g.titulo}</h4>
+              {uno && (
+                // Mismos anchos y márgenes que las filas, para que queden alineados.
+                <div className="flex gap-2 px-3 border-x border-transparent text-[11px] font-semibold uppercase text-gray-500 dark:text-gray-400">
+                  <span className="flex-1">Sucursal</span>
+                  <span className="w-14 shrink-0 text-right">Cajas</span>
+                  <span className="w-20 shrink-0 text-right">Unidades</span>
+                </div>
+              )}
               {grupos[g.clave].map(s => (
                 <div key={s.id} className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5">
                   <div className="flex-1 min-w-0 text-sm text-gray-800 dark:text-gray-200">
@@ -73,11 +81,15 @@ export default function StockSucursalesModal({ items, miSucursalId, onClose }) {
                     {s.id === miSucursalId && <span className="text-xs text-teal-600 dark:text-teal-400"> · tu sucursal</span>}
                     {!s.abierta_ahora && <span className="text-xs text-gray-400"> · cerrada ahora</span>}
                     {!uno && g.clave === 'parte' && s.faltan.map(p => (
-                      <p key={p.plexId} className="text-xs text-gray-500 dark:text-gray-400">Falta: {p.nombre} ({textoHay(s.stock[p.plexId], p.porCaja)})</p>
+                      <p key={p.plexId} className="text-xs text-gray-500 dark:text-gray-400">Falta: {p.nombre} ({textoHay(s.stock[p.plexId])})</p>
                     ))}
                   </div>
-                  {/* Con un solo producto, la cantidad va a la derecha: una línea por sucursal. */}
-                  {uno && <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{textoHay(s.stock[pedido[0].plexId], pedido[0].porCaja)}</span>}
+                  {/* Con un solo producto: cajas enteras y unidades sueltas, en columnas. */}
+                  {uno && ['cajas', 'sueltas'].map(campo => (
+                    <span key={campo} className={`${campo === 'cajas' ? 'w-14' : 'w-20'} shrink-0 text-right text-sm tabular-nums text-gray-600 dark:text-gray-300`}>
+                      {Math.max(0, s.stock[pedido[0].plexId]?.[campo] || 0)}
+                    </span>
+                  ))}
                 </div>
               ))}
             </section>
