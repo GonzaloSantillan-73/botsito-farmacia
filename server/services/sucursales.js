@@ -95,6 +95,21 @@ export const minutosDesdeCierre = (sucursal, ahora = getNowInTimezone()) => {
   return null;
 };
 
+// Cuántos minutos faltan para que cierre una sucursal que ahora está abierta.
+// null si está cerrada o si no cierra en los próximos 7 días (24 hs).
+export const minutosHastaCierre = (sucursal, ahora = getNowInTimezone()) => {
+  const SEMANA = 7 * 1440;
+  const actual = ahora.day * 1440 + ahora.minutes;
+  for (let adelante = 0; adelante < SEMANA; adelante++) {
+    const t = (actual + adelante) % SEMANA;
+    if (!estaAbiertaEn(sucursal, Math.floor(t / 1440), t % 1440)) {
+      // `adelante - 1`: el primer minuto cerrado es el siguiente al de cierre.
+      return adelante === 0 ? null : adelante - 1;
+    }
+  }
+  return null;
+};
+
 // Texto del estado de UN día: "Cerrado", "24 hs", o sus franjas ordenadas de
 // más temprano a más tarde (por si se cargaron fuera de orden), ej.
 // "08:00 a 13:00 y 17:00 a 03:00". Una franja que cruza la medianoche se

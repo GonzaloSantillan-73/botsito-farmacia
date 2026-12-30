@@ -11,6 +11,17 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-30-devolucion-antes-o-despues-del-cierre',
+    fecha: '2026-12-30',
+    tipo: 'mejora',
+    para: 'admin',
+    titulo: 'Devolución por cierre: antes o después',
+    detalle: [
+      'En *Ajustes de Chat* podés elegir si los chats vuelven a *En espera* *antes* o *después* del cierre de la sucursal, y cargar el tiempo en horas y minutos (hasta 4 horas).',
+      'Con *antes*, lo que la sucursal tome pasada esa hora se lo queda.'
+    ]
+  },
+  {
     id: '2026-12-30-precio-editable-obra-social',
     fecha: '2026-12-30',
     tipo: 'mejora',

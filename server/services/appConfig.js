@@ -330,11 +330,11 @@ export const setTiemposAlertas = async ({ intervaloMin, respuestaMin }) => {
 
 // ---- Devolución automática a "En espera" --------------------------------------
 // demoraMin: cuánto puede tardar la sucursal en contestarle al cliente antes de
-// que la consulta vuelva a la cola (0 desactiva). cierreActivo / cierreMargenMin:
-// devolver lo que quedó tomado cuando la sucursal cierra, pasado ese margen
-// (ver devolucionAutomatica.js).
+// que la consulta vuelva a la cola (0 desactiva). cierreActivo: devolver lo que
+// quedó tomado al cerrar la sucursal; cierreMargenMin minutos 'antes' o
+// 'despues' del cierre según cierreMomento (ver devolucionAutomatica.js).
 const DEVOLUCION_KEY = 'devolucion_auto';
-const DEVOLUCION_DEFAULT = { demoraMin: 60, cierreActivo: true, cierreMargenMin: 15 };
+const DEVOLUCION_DEFAULT = { demoraMin: 60, cierreActivo: true, cierreMargenMin: 15, cierreMomento: 'despues' };
 export const MAX_DEMORA_MIN = 720;
 export const MAX_MARGEN_CIERRE_MIN = 240;
 
@@ -344,15 +344,18 @@ export const getDevolucionAuto = async () => {
   return { ...DEVOLUCION_DEFAULT, ...data?.value };
 };
 
-export const setDevolucionAuto = async ({ demoraMin, cierreActivo, cierreMargenMin }) => {
+export const setDevolucionAuto = async ({ demoraMin, cierreActivo, cierreMargenMin, cierreMomento = 'despues' }) => {
   const valido = (min, max) => Number.isInteger(min) && min >= 0 && min <= max;
   if (!valido(demoraMin, MAX_DEMORA_MIN)) {
     throw new Error(`La demora tiene que ser un número entero de 0 a ${MAX_DEMORA_MIN} minutos.`);
   }
   if (!valido(cierreMargenMin, MAX_MARGEN_CIERRE_MIN)) {
-    throw new Error(`El margen después del cierre tiene que ser un número entero de 0 a ${MAX_MARGEN_CIERRE_MIN} minutos.`);
+    throw new Error(`El tiempo respecto del cierre tiene que ser de 0 a ${MAX_MARGEN_CIERRE_MIN / 60} horas.`);
   }
-  await guardarAjuste(DEVOLUCION_KEY, { demoraMin, cierreActivo: !!cierreActivo, cierreMargenMin });
+  if (!['antes', 'despues'].includes(cierreMomento)) {
+    throw new Error('Elegí si es antes o después del cierre.');
+  }
+  await guardarAjuste(DEVOLUCION_KEY, { demoraMin, cierreActivo: !!cierreActivo, cierreMargenMin, cierreMomento });
 };
 
 export const getSonidoAlerta = async () => {

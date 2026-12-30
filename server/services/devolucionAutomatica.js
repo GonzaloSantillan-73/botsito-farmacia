@@ -1,7 +1,7 @@
 import { supabase } from '../supabase.js';
 import { TERMINAL_STATUSES } from './sessionManager.js';
 import { getDevolucionAuto } from './appConfig.js';
-import { minutosDesdeCierre } from './sucursales.js';
+import { minutosDesdeCierre, minutosHastaCierre } from './sucursales.js';
 import { getNowInTimezone } from './scheduleConfig.js';
 import { devolverConversacionAEspera } from './devolucionCola.js';
 
@@ -20,14 +20,26 @@ export const esperandoDesde = (tomada, mensajes) => {
   return tomada;
 };
 
-// Por qué hay que devolverla, o null. `cerradaHaceMin` es null si la sucursal
-// está abierta. El cierre sólo alcanza a lo tomado ANTES de cerrar: lo que
-// alguien toma fuera de horario lo está atendiendo a propósito.
-export const motivoDevolucion = ({ config, tomada, mensajes, cerradaHaceMin, ahora = Date.now() }) => {
-  if (config.cierreActivo && cerradaHaceMin != null && cerradaHaceMin >= config.cierreMargenMin
-    && new Date(tomada).getTime() < ahora - cerradaHaceMin * 60000) {
-    return 'cerró';
+// Por qué hay que devolverla por el cierre, o null. `cerradaHaceMin` es null si
+// la sucursal está abierta y `faltaParaCierreMin` si está cerrada o no cierra.
+// Sólo alcanza a lo tomado antes del cierre ('despues') o antes de la hora de
+// devolución ('antes'): lo que alguien toma más tarde lo atiende a propósito.
+const motivoCierre = ({ config, tomada, cerradaHaceMin, faltaParaCierreMin, ahora }) => {
+  if (!config.cierreActivo) return null;
+  const margen = config.cierreMargenMin;
+  const tomadaHace = (ahora - new Date(tomada).getTime()) / 60000;
+  if (config.cierreMomento === 'antes') {
+    if (faltaParaCierreMin != null) {
+      return faltaParaCierreMin <= margen && tomadaHace > margen - faltaParaCierreMin ? 'está por cerrar' : null;
+    }
+    return cerradaHaceMin != null && tomadaHace > cerradaHaceMin + margen ? 'cerró' : null;
   }
+  return cerradaHaceMin != null && cerradaHaceMin >= margen && tomadaHace > cerradaHaceMin ? 'cerró' : null;
+};
+
+export const motivoDevolucion = ({ config, tomada, mensajes, cerradaHaceMin = null, faltaParaCierreMin = null, ahora = Date.now() }) => {
+  const porCierre = motivoCierre({ config, tomada, cerradaHaceMin, faltaParaCierreMin, ahora });
+  if (porCierre) return porCierre;
   const desde = esperandoDesde(tomada, mensajes);
   if (config.demoraMin > 0 && desde && ahora - new Date(desde).getTime() >= config.demoraMin * 60000) {
     return `no respondió en ${config.demoraMin} min`;
@@ -35,7 +47,7 @@ export const motivoDevolucion = ({ config, tomada, mensajes, cerradaHaceMin, aho
   return null;
 };
 
-const revisarConsulta = async (conv, config, cerradaHaceMin) => {
+const revisarConsulta = async (conv, config, cierre) => {
   const { data: asignacion, error: histError } = await supabase
     .from('conversation_sucursal_historial')
     .select('created_at')
@@ -55,7 +67,7 @@ const revisarConsulta = async (conv, config, cerradaHaceMin) => {
     .order('created_at', { ascending: false });
   if (mensajesError) throw mensajesError;
 
-  const motivo = motivoDevolucion({ config, tomada: asignacion.created_at, mensajes, cerradaHaceMin });
+  const motivo = motivoDevolucion({ config, tomada: asignacion.created_at, mensajes, ...cierre });
   if (!motivo) return;
 
   const devuelta = await devolverConversacionAEspera(conv.id, motivo, { automatica: true, sucursalEsperada: conv.sucursal_id });
@@ -88,11 +100,14 @@ export const devolverConsultasAutomaticamente = async () => {
     if (sucursalesError) throw sucursalesError;
 
     const ahora = getNowInTimezone();
-    const cierres = new Map((sucursales || []).map(s => [s.id, minutosDesdeCierre(s, ahora)]));
+    const cierres = new Map((sucursales || []).map(s => [s.id, {
+      cerradaHaceMin: minutosDesdeCierre(s, ahora),
+      faltaParaCierreMin: config.cierreMomento === 'antes' ? minutosHastaCierre(s, ahora) : null
+    }]));
 
     for (const conv of candidatas) {
       try {
-        await revisarConsulta(conv, config, cierres.get(conv.sucursal_id) ?? null);
+        await revisarConsulta(conv, config, cierres.get(conv.sucursal_id));
       } catch (err) {
         console.error(`[DEVOLUCION AUTOMATICA] Error con la consulta ${conv.id}:`, err.message || err);
       }

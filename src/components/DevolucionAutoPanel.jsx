@@ -2,14 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { adminFetch } from '../lib/adminAuth';
 import Toggle from './Toggle';
 
-const inputClass = 'w-20 px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100';
+const selectClass = 'px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100';
+const inputClass = `w-20 ${selectClass}`;
 
 // Sólo administración: cuándo un chat tomado vuelve solo a "En espera" (ver
 // server/services/devolucionAutomatica.js).
 export default function DevolucionAutoPanel() {
   const [demora, setDemora] = useState('');
   const [cierreActivo, setCierreActivo] = useState(false);
-  const [margen, setMargen] = useState('');
+  const [momento, setMomento] = useState('despues');
+  const [horas, setHoras] = useState('');
+  const [minutos, setMinutos] = useState('');
   const [cargado, setCargado] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState({ texto: '', error: false });
@@ -20,7 +23,9 @@ export default function DevolucionAutoPanel() {
     if (!res.ok) throw new Error(data.error || 'No se pudo leer o guardar la configuración.');
     setDemora(String(data.demoraMin));
     setCierreActivo(data.cierreActivo);
-    setMargen(String(data.cierreMargenMin));
+    setMomento(data.cierreMomento || 'despues');
+    setHoras(String(Math.floor(data.cierreMargenMin / 60)));
+    setMinutos(String(data.cierreMargenMin % 60));
     setCargado(true);
   };
 
@@ -32,7 +37,7 @@ export default function DevolucionAutoPanel() {
     setGuardando(true);
     setMensaje({ texto: '', error: false });
     try {
-      await pedir({ method: 'PUT', body: JSON.stringify({ demoraMin: Number(demora), cierreActivo, cierreMargenMin: Number(margen) }) });
+      await pedir({ method: 'PUT', body: JSON.stringify({ demoraMin: Number(demora), cierreActivo, cierreMargenMin: Number(horas) * 60 + Number(minutos), cierreMomento: momento }) });
       setMensaje({ texto: 'Guardado.', error: false });
     } catch (err) {
       setMensaje({ texto: err.message, error: true });
@@ -61,16 +66,23 @@ export default function DevolucionAutoPanel() {
       </label>
 
       {cierreActivo && (
-        <div className="flex items-center gap-2 pl-1">
-          <input type="number" min="0" max="240" value={margen} onChange={(e) => setMargen(e.target.value)} disabled={guardando} className={inputClass} />
-          <span className="text-xs text-gray-500 dark:text-gray-400">minutos de margen después del cierre</span>
+        <div className="flex flex-wrap items-center gap-2 pl-1">
+          <span className="text-xs text-gray-500 dark:text-gray-400">Volver a En espera</span>
+          <select value={momento} onChange={(e) => setMomento(e.target.value)} disabled={guardando} aria-label="Antes o después del cierre" className={selectClass}>
+            <option value="antes">antes del cierre</option>
+            <option value="despues">después del cierre</option>
+          </select>
+          <input type="number" min="0" max="4" value={horas} onChange={(e) => setHoras(e.target.value)} disabled={guardando} aria-label="Horas" className={inputClass} />
+          <span className="text-xs text-gray-500 dark:text-gray-400">h</span>
+          <input type="number" min="0" max="59" value={minutos} onChange={(e) => setMinutos(e.target.value)} disabled={guardando} aria-label="Minutos" className={inputClass} />
+          <span className="text-xs text-gray-500 dark:text-gray-400">min</span>
         </div>
       )}
 
       <div className="flex items-center gap-3">
         <button
           onClick={guardar}
-          disabled={!cargado || guardando || demora === '' || margen === ''}
+          disabled={!cargado || guardando || demora === '' || horas === '' || minutos === ''}
           className="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
         >
           {guardando ? 'Guardando...' : 'Guardar devolución'}
