@@ -178,7 +178,7 @@ export const NOVEDADES = [
     para: 'todos',
     titulo: 'Ver qué sucursales tienen el pedido',
     detalle: [
-      'En el *Carrito*, el botón *¿Qué sucursales lo tienen?* muestra quién tiene todo, quién una parte y quién nada.',
+      'En el *Carrito*, el botón *¿Qué sucursales lo tienen?* muestra las sucursales que tienen la cantidad de todos los productos.',
       'El ícono de local al lado de cada producto muestra el stock de ese solo. Funciona con productos elegidos de la lista.'
     ]
   },
