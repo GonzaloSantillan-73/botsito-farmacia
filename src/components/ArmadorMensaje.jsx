@@ -44,14 +44,20 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
   const [comboPlex, setComboPlex] = useState(null);
   const [productoPlex, setProductoPlex] = useState(null);
 
-  const precioNum = parseFloat(precio);
   const { cantidad: cantidadNum, unidad } = leerCantidad(cantidad);
   const descuentoNum = Math.min(100, Math.max(0, parseFloat(descuento) || 0));
-  // El precio de un producto elegido de la lista es el de Plex: no se edita.
+  // El precio de un producto elegido de la lista es el de Plex: sólo se edita con OB.SOC.
   const precioFijo = nombreDePlex !== null && nombre === nombreDePlex;
   const [esObraSocial, setEsObraSocial] = useState(false);
   // El descuento sólo se puede escribir con OB.SOC; sin la tilde es el de la promo, o 0.
   const descuentoFijo = !esObraSocial;
+  // Con OB.SOC el precio de Plex se puede corregir. Se escribe el importe que
+  // se ve (el de la cantidad cargada); si después cambia la cantidad, se
+  // mantiene el precio por caja que salió de ahí.
+  const [precioEditado, setPrecioEditado] = useState(null);
+  const precioBloqueado = precioFijo && !esObraSocial;
+  const editado = precioFijo && esObraSocial ? precioEditado : null;
+  const precioCaja = editado ? (parseFloat(editado.texto) || 0) / editado.cantidad : parseFloat(precio);
   const promoVigente = descuentoFijo ? promo : null;
   const precioUnidad = precioFijo ? precioUnidadPlex : null;
   // Con la promo puesta, a las unidades les toca el % de la promo por unidad.
@@ -59,16 +65,19 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
   // El combo no corre con obra social.
   const combo = precioFijo && !unidad && !esObraSocial ? comboPlex : null;
   const item = { combo, quantity: cantidadNum, discount: descuentoFinal };
-  // Con un producto de Plex el campo (bloqueado) muestra el importe de la
+  // Con un producto de Plex el campo muestra el importe de la
   // cantidad cargada; a mano muestra el precio que se está escribiendo.
   const precioMostrado = precioFijo
-    ? String(Math.round((unidad && precioUnidad > 0 ? precioUnidad : precioNum) * (cantidadNum || 1) * 100) / 100)
+    ? editado && (editado.texto === '' || editado.cantidad === (cantidadNum || 1)) ? editado.texto
+      : String(Math.round((unidad && precioUnidad > 0 ? precioUnidad : precioCaja) * (cantidadNum || 1) * 100) / 100)
     : precio;
   const pctMostrado = descuentoDe(item);
-  const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0 && (!unidad || precioUnidad > 0);
+  const puedeAgregar = nombre.trim() && precioCaja > 0 && cantidadNum > 0 && (!unidad || precioUnidad > 0);
 
   const cambiarObraSocial = (tildado) => {
     setEsObraSocial(tildado);
+    // Sin obra social vuelve el precio de Plex.
+    setPrecioEditado(null);
     // Al tildar queda el mismo número que se venía viendo.
     if (tildado && promoVigente) setDescuento(String(redondearPct(descuentoFinal)));
     // Al destildar se va lo escrito a mano y vuelve el descuento de la promo.
@@ -92,6 +101,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
     setDescuento(String(mejor?.pct ?? 0));
     setPromo(mejor);
     setEsObraSocial(false);
+    setPrecioEditado(null);
     setNombreDePlex(p.nombre);
     setPrecioUnidadPlex(p.precioUnidad);
     setPromoUnidadPlex(mejorPromoUnidad(p));
@@ -111,7 +121,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
   const agregarAlMensaje = (e) => {
     e.preventDefault();
     if (!puedeAgregar) return;
-    onAgregarAlMensaje({ nombre: nombre.trim(), precio: unidad ? precioUnidad : precioNum, cantidad: cantidadNum, unidad, descuento: descuentoDe(item), obraSocial: esObraSocial, etiqueta: comboAplicado(item) ? combo.etiqueta : undefined });
+    onAgregarAlMensaje({ nombre: nombre.trim(), precio: unidad ? precioUnidad : precioCaja, cantidad: cantidadNum, unidad, descuento: descuentoDe(item), obraSocial: esObraSocial, etiqueta: comboAplicado(item) ? combo.etiqueta : undefined });
   };
 
   return (
@@ -149,11 +159,15 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
               min="0"
               step="0.01"
               value={precioMostrado}
-              onChange={(e) => { setPrecio(e.target.value); }}
+              onChange={(e) => {
+                const valor = e.target.value !== '' && Number(e.target.value) < 0 ? '0' : e.target.value;
+                if (precioFijo) setPrecioEditado({ texto: valor, cantidad: cantidadNum || 1 });
+                else setPrecio(valor);
+              }}
               placeholder="Precio"
-              readOnly={precioFijo}
-              title={precioFijo ? 'Precio de Plex: no se puede modificar' : undefined}
-              className={`${inputClase} pl-6 ${precioFijo ? 'bg-gray-100! dark:bg-gray-800! cursor-not-allowed' : ''}`}
+              readOnly={precioBloqueado}
+              title={precioBloqueado ? 'Precio de Plex: sólo se puede modificar con obra social (OB.SOC)' : undefined}
+              className={`${inputClase} pl-6 ${precioBloqueado ? 'bg-gray-100! dark:bg-gray-800! cursor-not-allowed' : ''}`}
             />
           </div>
           </div>

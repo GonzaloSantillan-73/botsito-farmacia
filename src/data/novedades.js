@@ -11,6 +11,16 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2026-12-30-precio-editable-obra-social',
+    fecha: '2026-12-30',
+    tipo: 'mejora',
+    para: 'todos',
+    titulo: 'Con obra social se puede modificar el precio',
+    detalle: [
+      'Al tildar *OB.SOC* el precio de un producto de la lista se puede corregir. Si sacás la tilde vuelve el precio original.'
+    ]
+  },
+  {
     id: '2026-12-29-stock-solo-con-stock',
     fecha: '2026-12-29',
     tipo: 'mejora',

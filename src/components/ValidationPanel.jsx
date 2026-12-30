@@ -194,22 +194,32 @@ export default function ValidationPanel({
   const precioUnidad = precioFijo ? precioUnidadPlex : null;
   // Campo vacío = 1 caja.
   const nueva = leerCantidad(newItemQuantity || '1');
+  // Con OB.SOC el precio de Plex se puede corregir. Se escribe el importe que
+  // se ve (el de la cantidad cargada); si después cambia la cantidad, se
+  // mantiene el precio por caja que salió de ahí.
+  const [precioEditado, setPrecioEditado] = useState(null);
+  const precioBloqueado = precioFijo && !esObraSocial;
+  const editado = precioFijo && esObraSocial ? precioEditado : null;
+  const precioCaja = editado ? (parseFloat(editado.texto) || 0) / editado.cantidad : parseFloat(newItemPrice);
   // El % que se va a aplicar: con promo, el de caja o el de la unidad.
   const descuentoNuevo = !promoVigente ? parseFloat(newItemDiscount) || 0
     : nueva.unidad ? promoUnidadPlex?.pct ?? 0 : promoVigente.pct;
   // El combo no corre con obra social.
   const combo = precioFijo && !nueva.unidad && !esObraSocial ? comboPlex : null;
-  // Con un producto de Plex el campo (bloqueado) muestra el importe de la
+  // Con un producto de Plex el campo muestra el importe de la
   // cantidad cargada; a mano muestra el precio que se está escribiendo.
   const porUnidad = nueva.unidad && precioUnidad > 0;
   const precioMostrado = precioFijo
-    ? String(Math.round((porUnidad ? precioUnidad : parseFloat(newItemPrice)) * (nueva.cantidad || 1) * 100) / 100)
+    ? editado && (editado.texto === '' || editado.cantidad === (nueva.cantidad || 1)) ? editado.texto
+      : String(Math.round((porUnidad ? precioUnidad : precioCaja) * (nueva.cantidad || 1) * 100) / 100)
     : newItemPrice;
   const pctMostrado = descuentoDe({ combo, quantity: nueva.cantidad, unidad: nueva.unidad, discount: descuentoNuevo });
-  const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || precioUnidad > 0);
+  const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && (!editado || precioCaja > 0) && nueva.cantidad > 0 && (!nueva.unidad || precioUnidad > 0);
 
   const cambiarObraSocial = (tildado) => {
     setEsObraSocial(tildado);
+    // Sin obra social vuelve el precio de Plex.
+    setPrecioEditado(null);
     // Al tildar queda el mismo número que se venía viendo.
     if (tildado && promoVigente) setNewItemDiscount(String(redondearPct(descuentoNuevo)));
     // Al destildar se va lo escrito a mano y vuelve el descuento de la promo.
@@ -235,6 +245,7 @@ export default function ValidationPanel({
     setNewItemDiscount(String(mejor?.pct ?? 0));
     setNewItemPromo(mejor);
     setEsObraSocial(false);
+    setPrecioEditado(null);
     setNombreDePlex(p.nombre);
     setPrecioUnidadPlex(p.precioUnidad);
     setPromoUnidadPlex(mejorPromoUnidad(p));
@@ -272,7 +283,7 @@ export default function ValidationPanel({
     setQuoteItems([...quoteItems, {
       id: crypto.randomUUID(),
       name: newItemName,
-      price: parseFloat(newItemPrice),
+      price: precioCaja,
       quantity: nueva.cantidad,
       unidad: nueva.unidad,
       unitPrice: precioUnidad,
@@ -286,6 +297,7 @@ export default function ValidationPanel({
     }]);
     setNewItemPromo(null);
     setEsObraSocial(false);
+    setPrecioEditado(null);
     setNewItemName('');
     setNewItemPrice('');
     setNewItemQuantity('1');
@@ -867,9 +879,9 @@ export default function ValidationPanel({
                         min="0"
                         placeholder="Precio" autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
                         style={anchoNumero(precioMostrado || 'Precio', '2.25rem')}
-                        className={`w-full text-sm pl-6 p-2 ${SIN_FLECHAS} border border-gray-300 dark:border-gray-600 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none ${precioFijo ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : 'dark:bg-gray-900'}`}
-                        readOnly={precioFijo}
-                        title={precioFijo ? 'Precio de Plex: no se puede modificar' : undefined}
+                        className={`w-full text-sm pl-6 p-2 ${SIN_FLECHAS} border border-gray-300 dark:border-gray-600 dark:text-gray-100 rounded focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none ${precioBloqueado ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : 'dark:bg-gray-900'}`}
+                        readOnly={precioBloqueado}
+                        title={precioBloqueado ? 'Precio de Plex: sólo se puede modificar con obra social (OB.SOC)' : undefined}
                         value={precioMostrado}
                         onKeyDown={e => { if (['-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); }}
                         onChange={e => {
@@ -878,7 +890,9 @@ export default function ValidationPanel({
                           // pegado con Ctrl+V, que el onKeyDown no filtra): así no se
                           // rompe el tipeo normal de decimales ("12." mientras se
                           // termina de escribir "12.50").
-                          setNewItemPrice(raw !== '' && Number(raw) < 0 ? String(Math.max(0, Number(raw))) : raw);
+                          const valor = raw !== '' && Number(raw) < 0 ? String(Math.max(0, Number(raw))) : raw;
+                          if (precioFijo) setPrecioEditado({ texto: valor, cantidad: nueva.cantidad || 1 });
+                          else setNewItemPrice(valor);
                         }}
                       />
                     </div>
