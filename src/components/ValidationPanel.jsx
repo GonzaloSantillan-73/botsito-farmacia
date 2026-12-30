@@ -217,7 +217,10 @@ export default function ValidationPanel({
   };
 
   // Con obra social no se venden unidades: al cargarlas se destilda y se bloquea OB.SOC.
+  // Se enciende al querer tildarlo con unidades; cualquier cambio de cantidad lo apaga.
+  const [avisoObraSocial, setAvisoObraSocial] = useState(false);
   const cambiarCantidad = (texto) => {
+    setAvisoObraSocial(false);
     setNewItemQuantity(texto);
     if (esObraSocial && leerCantidad(texto).unidad) cambiarObraSocial(false);
   };
@@ -897,7 +900,7 @@ export default function ValidationPanel({
                     }}
                   />
                   <label className={`flex-1 flex items-center justify-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap select-none ${nueva.unidad ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} title={nueva.unidad ? 'Con obra social no se venden unidades' : 'Descuento por obra social'}>
-                    <input type="checkbox" disabled={nueva.unidad} checked={esObraSocial} onChange={e => cambiarObraSocial(e.target.checked)} className="w-4 h-4 accent-teal-600" />
+                    <input type="checkbox" aria-disabled={nueva.unidad} checked={esObraSocial} onChange={e => (nueva.unidad ? setAvisoObraSocial(true) : cambiarObraSocial(e.target.checked))} className="w-4 h-4 accent-teal-600" />
                     OB.SOC
                   </label>
                   <div className="w-11 shrink-0">
@@ -912,6 +915,7 @@ export default function ValidationPanel({
                   </div>
                   </div>
                   <div className="col-span-12 empty:hidden"><AvisoCantidad texto={newItemQuantity} /></div>
+                  {avisoObraSocial && nueva.unidad && <p role="alert" className="col-span-12 text-[11px] text-rose-600 dark:text-rose-400">No se puede usar obra social con la cantidad en unidades: cargá cajas (sin el punto).</p>}
                   <div className="col-span-12 empty:hidden"><AvisoStock producto={precioFijo ? productoPlex : null} sucursalId={sucursalQueAtiende} cantidad={nueva.cantidad} unidad={nueva.unidad} enCarrito={quoteItems} /></div>
                   {nueva.unidad ? (
                     <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={descuentoNuevo} promo={promoVigente} promoUnidad={promoUnidadPlex} /></div>

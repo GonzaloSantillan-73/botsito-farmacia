@@ -76,7 +76,10 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
   };
 
   // Con obra social no se venden unidades: al cargarlas se destilda y se bloquea OB.SOC.
+  // Se enciende al querer tildarlo con unidades; cualquier cambio de cantidad lo apaga.
+  const [avisoObraSocial, setAvisoObraSocial] = useState(false);
   const cambiarCantidad = (texto) => {
+    setAvisoObraSocial(false);
     setCantidad(texto);
     if (esObraSocial && leerCantidad(texto).unidad) cambiarObraSocial(false);
   };
@@ -160,11 +163,12 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
           <CampoCantidad id="armador-cant" value={cantidad} onChange={cambiarCantidad} title="Cantidad" className="rounded-lg!" />
           <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} readOnly={descuentoFijo} value={promoVigente ? redondearPct(descuentoFinal) : descuento} onChange={(e) => setDescuento(e.target.value && String(Math.min(100, Math.max(0, Math.trunc(Number(e.target.value))))))} title={descuentoFijo ? 'Sólo se puede cambiar con obra social: tildá OB.SOC' : '% de descuento'} className="rounded-lg!" />
           <label className={`shrink-0 flex items-center gap-1.5 px-1 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap select-none ${unidad ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} title={unidad ? 'Con obra social no se venden unidades' : 'Descuento por obra social'}>
-            <input type="checkbox" disabled={unidad} checked={esObraSocial} onChange={(e) => cambiarObraSocial(e.target.checked)} className="w-4 h-4 accent-teal-600" />
+            <input type="checkbox" aria-disabled={unidad} checked={esObraSocial} onChange={(e) => (unidad ? setAvisoObraSocial(true) : cambiarObraSocial(e.target.checked))} className="w-4 h-4 accent-teal-600" />
             OB.SOC
           </label>
         </div>
         <AvisoCantidad texto={cantidad} />
+        {avisoObraSocial && unidad && <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400">No se puede usar obra social con la cantidad en unidades: cargá cajas (sin el punto).</p>}
         <AvisoStock producto={precioFijo ? productoPlex : null} sucursalId={sucursalId} cantidad={cantidadNum} unidad={unidad} />
         {unidad
           ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} promo={promoVigente} promoUnidad={promoUnidadPlex} />
