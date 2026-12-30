@@ -78,10 +78,7 @@ export function AvisoCantidad({ texto }) {
 
 // Debajo de los campos, cuando se cargan unidades: cuánto sale o por qué no se puede.
 // `promo`: hay una promo de caja puesta; `promoUnidad`: la que corre por unidad.
-export function AvisoUnidades({ cantidad, precioUnidad, descuento = 0, promo, promoUnidad, obraSocial }) {
-  if (obraSocial) {
-    return <p className="text-[11px] text-rose-600 dark:text-rose-400">Con obra social sólo se venden cajas (sin el punto).</p>;
-  }
+export function AvisoUnidades({ cantidad, precioUnidad, descuento = 0, promo, promoUnidad }) {
   if (!(precioUnidad > 0)) {
     return <p className="text-[11px] text-rose-600 dark:text-rose-400">Este producto no se puede vender por unidad: cargá cajas (sin el punto).</p>;
   }

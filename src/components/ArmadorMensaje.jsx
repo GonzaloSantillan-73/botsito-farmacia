@@ -65,7 +65,7 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
     ? String(Math.round((unidad && precioUnidad > 0 ? precioUnidad : precioNum) * (cantidadNum || 1) * 100) / 100)
     : precio;
   const pctMostrado = descuentoDe(item);
-  const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0 && (!unidad || (precioUnidad > 0 && !esObraSocial));
+  const puedeAgregar = nombre.trim() && precioNum > 0 && cantidadNum > 0 && (!unidad || precioUnidad > 0);
 
   const cambiarObraSocial = (tildado) => {
     setEsObraSocial(tildado);
@@ -73,6 +73,12 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
     if (tildado && promoVigente) setDescuento(String(redondearPct(descuentoFinal)));
     // Al destildar se va lo escrito a mano y vuelve el descuento de la promo.
     if (!tildado) setDescuento(String(promo?.pct ?? 0));
+  };
+
+  // Con obra social no se venden unidades: al cargarlas se destilda y se bloquea OB.SOC.
+  const cambiarCantidad = (texto) => {
+    setCantidad(texto);
+    if (esObraSocial && leerCantidad(texto).unidad) cambiarObraSocial(false);
   };
 
   const elegirProducto = (p) => {
@@ -151,17 +157,17 @@ export default function ArmadorMensaje({ onAgregarAlMensaje, onClose, sucursalId
           <PrecioConDescuento precio={precioMostrado} descuento={pctMostrado} />
         </div>
         <div className="flex gap-2">
-          <CampoCantidad id="armador-cant" value={cantidad} onChange={setCantidad} title="Cantidad" className="rounded-lg!" />
+          <CampoCantidad id="armador-cant" value={cantidad} onChange={cambiarCantidad} title="Cantidad" className="rounded-lg!" />
           <CampoDescuento id="armador-desc" {...SIN_AUTOCOMPLETAR} readOnly={descuentoFijo} value={promoVigente ? redondearPct(descuentoFinal) : descuento} onChange={(e) => setDescuento(e.target.value && String(Math.min(100, Math.max(0, Math.trunc(Number(e.target.value))))))} title={descuentoFijo ? 'Sólo se puede cambiar con obra social: tildá OB.SOC' : '% de descuento'} className="rounded-lg!" />
-          <label className="shrink-0 flex items-center gap-1.5 px-1 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap cursor-pointer select-none" title="Descuento por obra social">
-            <input type="checkbox" checked={esObraSocial} onChange={(e) => cambiarObraSocial(e.target.checked)} className="w-4 h-4 accent-teal-600" />
+          <label className={`shrink-0 flex items-center gap-1.5 px-1 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap select-none ${unidad ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} title={unidad ? 'Con obra social no se venden unidades' : 'Descuento por obra social'}>
+            <input type="checkbox" disabled={unidad} checked={esObraSocial} onChange={(e) => cambiarObraSocial(e.target.checked)} className="w-4 h-4 accent-teal-600" />
             OB.SOC
           </label>
         </div>
         <AvisoCantidad texto={cantidad} />
         <AvisoStock producto={precioFijo ? productoPlex : null} sucursalId={sucursalId} cantidad={cantidadNum} unidad={unidad} />
         {unidad
-          ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} promo={promoVigente} promoUnidad={promoUnidadPlex} obraSocial={esObraSocial} />
+          ? <AvisoUnidades cantidad={cantidadNum} precioUnidad={precioUnidad} descuento={descuentoFinal} promo={promoVigente} promoUnidad={promoUnidadPlex} />
           : <><AvisoPromo promo={promoVigente} /><AvisoCombo combo={combo} cantidad={cantidadNum} /></>}
         <button
           type="submit"

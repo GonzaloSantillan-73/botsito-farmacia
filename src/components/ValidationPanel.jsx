@@ -206,7 +206,7 @@ export default function ValidationPanel({
     ? String(Math.round((porUnidad ? precioUnidad : parseFloat(newItemPrice)) * (nueva.cantidad || 1) * 100) / 100)
     : newItemPrice;
   const pctMostrado = descuentoDe({ combo, quantity: nueva.cantidad, unidad: nueva.unidad, discount: descuentoNuevo });
-  const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || (precioUnidad > 0 && !esObraSocial));
+  const puedeAgregar = Boolean(newItemName.trim() && newItemPrice) && nueva.cantidad > 0 && (!nueva.unidad || precioUnidad > 0);
 
   const cambiarObraSocial = (tildado) => {
     setEsObraSocial(tildado);
@@ -214,6 +214,12 @@ export default function ValidationPanel({
     if (tildado && promoVigente) setNewItemDiscount(String(redondearPct(descuentoNuevo)));
     // Al destildar se va lo escrito a mano y vuelve el descuento de la promo.
     if (!tildado) setNewItemDiscount(String(newItemPromo?.pct ?? 0));
+  };
+
+  // Con obra social no se venden unidades: al cargarlas se destilda y se bloquea OB.SOC.
+  const cambiarCantidad = (texto) => {
+    setNewItemQuantity(texto);
+    if (esObraSocial && leerCantidad(texto).unidad) cambiarObraSocial(false);
   };
 
   const [productoPlex, setProductoPlex] = useState(null);
@@ -877,7 +883,7 @@ export default function ValidationPanel({
                   <PrecioConDescuento precio={precioMostrado} descuento={pctMostrado} />
                   </div>
                   <div className="flex gap-2">
-                  <CampoCantidad value={newItemQuantity} onChange={setNewItemQuantity} title="Cantidad" />
+                  <CampoCantidad value={newItemQuantity} onChange={cambiarCantidad} title="Cantidad" />
                   <CampoDescuento
                     angosto
                     title={descuentoFijo ? 'Sólo se puede cambiar con obra social: tildá OB.SOC' : 'Descuento (%)'}
@@ -890,8 +896,8 @@ export default function ValidationPanel({
                       setNewItemDiscount(String(clamped));
                     }}
                   />
-                  <label className="flex-1 flex items-center justify-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap cursor-pointer select-none" title="Descuento por obra social">
-                    <input type="checkbox" checked={esObraSocial} onChange={e => cambiarObraSocial(e.target.checked)} className="w-4 h-4 accent-teal-600" />
+                  <label className={`flex-1 flex items-center justify-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap select-none ${nueva.unidad ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} title={nueva.unidad ? 'Con obra social no se venden unidades' : 'Descuento por obra social'}>
+                    <input type="checkbox" disabled={nueva.unidad} checked={esObraSocial} onChange={e => cambiarObraSocial(e.target.checked)} className="w-4 h-4 accent-teal-600" />
                     OB.SOC
                   </label>
                   <div className="w-11 shrink-0">
@@ -908,7 +914,7 @@ export default function ValidationPanel({
                   <div className="col-span-12 empty:hidden"><AvisoCantidad texto={newItemQuantity} /></div>
                   <div className="col-span-12 empty:hidden"><AvisoStock producto={precioFijo ? productoPlex : null} sucursalId={sucursalQueAtiende} cantidad={nueva.cantidad} unidad={nueva.unidad} enCarrito={quoteItems} /></div>
                   {nueva.unidad ? (
-                    <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={descuentoNuevo} promo={promoVigente} promoUnidad={promoUnidadPlex} obraSocial={esObraSocial} /></div>
+                    <div className="col-span-12"><AvisoUnidades cantidad={nueva.cantidad} precioUnidad={precioUnidad} descuento={descuentoNuevo} promo={promoVigente} promoUnidad={promoUnidadPlex} /></div>
                   ) : (promoVigente || combo) && (
                     <div className="col-span-12"><AvisoPromo promo={promoVigente} /><AvisoCombo combo={combo} cantidad={nueva.cantidad} /></div>
                   )}
