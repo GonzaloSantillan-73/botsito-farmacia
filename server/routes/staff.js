@@ -110,7 +110,7 @@ router.get('/plex/sucursales', async (req, res) => {
     res.json({ sucursales: await listarSucursalesPlex() });
   } catch (error) {
     console.error('[STAFF] Error listando sucursales de Plex:', error.message);
-    res.status(502).json({ error: error.message });
+    res.status(503).json({ error: error.message });
   }
 });
 

@@ -476,6 +476,8 @@ router.post('/conversations/:id/derivar', requireAuth, blockAdminRole, async (re
 // horario completo). Acá sólo interesa con qué sucursales se puede derivar
 // AHORA MISMO, por eso incluye `abierta_ahora` ya calculado.
 // Sugerencias del campo "Medicamento / Producto" (sólo consulta, ver apiPrecios.js).
+// Las fallas de Plex responden 503 y no 502: Cloudflare cambia el 502 por una
+// página propia sin CORS y el panel sólo vería "error de red".
 router.get('/productos/buscar', requireAuth, async (req, res) => {
   try {
     const respuesta = await buscarProductos(req.query.q);
@@ -486,7 +488,7 @@ router.get('/productos/buscar', requireAuth, async (req, res) => {
     res.json(respuesta);
   } catch (error) {
     console.error('[API] Error buscando productos:', error.message);
-    res.status(502).json({ error: error.message });
+    res.status(503).json({ error: error.message });
   }
 });
 
@@ -509,7 +511,7 @@ router.post('/productos/stock', requireAuth, async (req, res) => {
     });
   } catch (error) {
     console.error('[API] Error consultando stock:', error.message);
-    res.status(502).json({ error: error.message });
+    res.status(503).json({ error: error.message });
   }
 });
 
