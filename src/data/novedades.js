@@ -11,6 +11,37 @@
 // - detalle: lista de párrafos cortos, en lenguaje simple (admite *negrita* como en WhatsApp).
 export const NOVEDADES = [
   {
+    id: '2027-01-02-estadisticas-de-anuncios',
+    fecha: '2027-01-02',
+    tipo: 'nuevo',
+    para: 'admin',
+    titulo: 'Estadísticas de los clientes que vienen de anuncios',
+    detalle: [
+      'En *Métricas* hay una sección nueva: cuántas consultas llegan por anuncios, si las respondieron, cuánto tardaron, cuántas compraron y cuánto vendió cada anuncio, comparado con el resto.',
+      'Con *Ver* se abren esos chats. El Excel de métricas también lo incluye.'
+    ]
+  },
+  {
+    id: '2027-01-02-marca-de-anuncio',
+    fecha: '2027-01-02',
+    tipo: 'nuevo',
+    para: 'todos',
+    titulo: 'Se ve qué clientes vienen de un anuncio',
+    detalle: [
+      'Los chats de clientes que tocaron un anuncio de Facebook o Instagram llevan la marca *Anuncio*, y en la barra de la derecha se ve cuál fue.'
+    ]
+  },
+  {
+    id: '2027-01-02-venta-no-concretada-editor',
+    fecha: '2027-01-02',
+    tipo: 'correccion',
+    para: 'admin',
+    titulo: 'Se quitó "Venta No Concretada" al corregir una venta',
+    detalle: [
+      'Al editar el resultado de una consulta solo se puede elegir *Venta Concretada* u *Otra Razón*.'
+    ]
+  },
+  {
     id: '2026-12-30-devolucion-antes-o-despues-del-cierre',
     fecha: '2026-12-30',
     tipo: 'mejora',

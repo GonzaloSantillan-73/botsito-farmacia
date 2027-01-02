@@ -3,6 +3,8 @@ import { TERMINAL_STATUSES } from './sessionManager.js';
 import { resolverNombresPorTelefono } from './clientes.js';
 import { extraerLinkReceta } from './linkReceta.js';
 import { traerTodasLasPaginas, traerPorGruposDeIds } from './consultasEnGrupos.js';
+import { claveAnuncio, nombreAnuncio } from './anuncios.js';
+import { filtroNumeroDePrueba } from './appConfig.js';
 
 const msDiff = (desde, hasta) => (desde && hasta ? new Date(hasta).getTime() - new Date(desde).getTime() : null);
 
@@ -22,7 +24,12 @@ const msDiff = (desde, hasta) => (desde && hasta ? new Date(hasta).getTime() - n
 // calificación (lista de calificaciones, ver CalificacionesModal.jsx).
 // conversationId: sólo esa consulta (panel lateral de un chat abierto desde
 // el Directorio, ver DatosConsulta.jsx).
-export const obtenerDetalleConsultas = async ({ startDate, endDate, saleStatus, rating, productRating, derivada, sucursalId, calificadas, conversationId } = {}) => {
+// anuncio: 'todos' = sólo las que llegaron por un anuncio de Meta; otro valor
+// = las de ese anuncio (claveAnuncio). Como es para los "Ver" de la sección
+// de anuncios de Métricas, deja afuera el número de prueba, igual que ahí.
+// respondida: true/false = le escribió (o no) una sucursal.
+// compro: true = sólo las que terminaron en venta.
+export const obtenerDetalleConsultas = async ({ startDate, endDate, saleStatus, rating, productRating, derivada, sucursalId, calificadas, conversationId, anuncio, respondida, compro } = {}) => {
   console.log('🔍 [DEBUG-SERVICE-METRICSDETALLE] obtenerDetalleConsultas() — filtros recibidos:', { startDate, endDate, saleStatus, rating, productRating, derivada });
   try {
     const COLUMNAS_BASE = 'id, created_at, client_name, client_phone, status, sale_status, sale_amount, payment_method, waiting_since, rating, product_rating, sucursales!sucursal_id(nombre)';
@@ -50,6 +57,7 @@ export const obtenerDetalleConsultas = async ({ startDate, endDate, saleStatus, 
       if (calificadas === 'atencion') q = q.not('rating', 'is', null);
       if (calificadas === 'producto') q = q.not('product_rating', 'is', null);
       if (conversationId) q = q.eq('id', conversationId);
+      if (anuncio) q = q.not('anuncio', 'is', null);
       // "Derivada"/"Bot (sin humano)" sólo tiene sentido sobre consultas ya
       // cerradas: es el mismo universo que usa /metrics/negocio para calcular el
       // % de resolución autónoma.
@@ -61,7 +69,14 @@ export const obtenerDetalleConsultas = async ({ startDate, endDate, saleStatus, 
     // Corrección manual de la venta (supabase/venta_editada_admin.sql): mismo
     // criterio, si la migración no se corrió se reintenta sin esas columnas.
     const COLUMNAS_VENTA_EDITADA = 'sale_subtotal, sale_envio, venta_editada_at';
-    let { data: conversations, error } = await traerTodasLasPaginas(() => construirQuery(`${COLUMNAS_BASE}, demora_inicial_ms, ${COLUMNAS_VENTA_EDITADA}`));
+    // Anuncio por el que llegó (supabase/conversations_anuncio.sql): ídem.
+    let { data: conversations, error } = await traerTodasLasPaginas(() => construirQuery(`${COLUMNAS_BASE}, demora_inicial_ms, ${COLUMNAS_VENTA_EDITADA}, anuncio`));
+    if (error?.code === '42703') {
+      // Sin la columna no hay ninguna consulta marcada.
+      if (anuncio) return [];
+      console.warn('⚠️ [DEBUG-SERVICE-METRICSDETALLE] obtenerDetalleConsultas() — falta la columna anuncio (correr supabase/conversations_anuncio.sql); se reintenta sin ella');
+      ({ data: conversations, error } = await traerTodasLasPaginas(() => construirQuery(`${COLUMNAS_BASE}, demora_inicial_ms, ${COLUMNAS_VENTA_EDITADA}`)));
+    }
     if (error?.code === '42703') {
       console.error('❌ [DEBUG-SERVICE-METRICSDETALLE] obtenerDetalleConsultas() — faltan columnas de venta editada (correr supabase/venta_editada_admin.sql); se reintenta sin ellas');
       ({ data: conversations, error } = await traerTodasLasPaginas(() => construirQuery(`${COLUMNAS_BASE}, demora_inicial_ms`)));
@@ -75,6 +90,11 @@ export const obtenerDetalleConsultas = async ({ startDate, endDate, saleStatus, 
     if (error) {
       console.error('❌ [DEBUG-SERVICE-METRICSDETALLE] obtenerDetalleConsultas() — error SELECT conversations:', error);
       throw error;
+    }
+
+    if (anuncio) {
+      const esPrueba = await filtroNumeroDePrueba();
+      conversations = conversations.filter(c => !esPrueba(c.client_phone) && (anuncio === 'todos' || claveAnuncio(c.anuncio) === anuncio));
     }
 
     const ids = conversations.map(c => c.id);
@@ -216,7 +236,11 @@ export const obtenerDetalleConsultas = async ({ startDate, endDate, saleStatus, 
         duracionTotalMs: msDiff(c.created_at, agg.ultimoMensaje || c.created_at),
         // Mismo criterio que /metrics/negocio: "derivada" es que al menos un
         // mensaje de esta conversación lo haya mandado un agente humano.
-        esDerivada: agg.primeraRespuestaAgente != null
+        esDerivada: agg.primeraRespuestaAgente != null,
+        anuncio: c.anuncio ? { ...c.anuncio, nombre: nombreAnuncio(c.anuncio) } : null,
+        // Mismo criterio que las métricas: marcada como venta, o con un pedido
+        // del Cotizador (salvo que el admin haya corregido la venta a mano).
+        compro: c.sale_status === 'concretada' || (!c.venta_editada_at && montoPorConversacion[c.id] !== undefined)
       };
     });
     console.log('🔍 [DEBUG-SERVICE-METRICSDETALLE] obtenerDetalleConsultas() — filas mapeadas antes del filtro de derivada, cantidad:', resultado.length);
@@ -229,6 +253,8 @@ export const obtenerDetalleConsultas = async ({ startDate, endDate, saleStatus, 
       console.log('🔍 [DEBUG-SERVICE-METRICSDETALLE] obtenerDetalleConsultas() — aplicando filtro adicional esDerivada ===', quiereDerivada);
       resultado = resultado.filter(r => r.esDerivada === quiereDerivada);
     }
+    if (respondida != null) resultado = resultado.filter(r => r.esDerivada === respondida);
+    if (compro) resultado = resultado.filter(r => r.compro);
 
     console.log('✅ [DEBUG-SERVICE-METRICSDETALLE] obtenerDetalleConsultas() — cantidad de filas resultantes:', resultado.length);
     return resultado;

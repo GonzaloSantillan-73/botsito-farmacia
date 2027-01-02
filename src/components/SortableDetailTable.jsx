@@ -43,6 +43,7 @@ export const DETAIL_COLUMNS = [
   { key: 'msjsBot', label: 'Msjs Bot', sortValue: r => r.msjsBot || 0, render: r => r.msjsBot || 0 },
   { key: 'msjsSucursal', label: 'Msjs Sucursal', sortValue: r => r.msjsSucursal || 0, render: r => r.msjsSucursal || 0 },
   { key: 'sucursal', label: 'Sucursal', sortValue: r => (r.sucursal || '').toLowerCase(), render: r => r.sucursal || '—' },
+  { key: 'anuncio', label: 'Anuncio', sortValue: r => (r.anuncio?.nombre || '').toLowerCase(), render: r => (r.anuncio ? <span className="inline-block max-w-56 truncate align-bottom" title={r.anuncio.nombre}>{r.anuncio.nombre}</span> : '—') },
   {
     key: 'status',
     label: 'Estado del Contacto',

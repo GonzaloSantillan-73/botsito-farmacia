@@ -6,7 +6,7 @@ import {
 import {
   MessageSquare, Users, ShoppingCart, DollarSign, Receipt, Percent, Send,
   Filter, RefreshCw, Download, ArrowUp, ArrowDown, Minus, Truck, Clock, Headset, ArrowUpDown,
-  CheckCircle2, XCircle, Store
+  CheckCircle2, XCircle, Store, Megaphone, ExternalLink
 } from 'lucide-react';
 import { adminFetch } from '../lib/adminAuth';
 import StarRating, { coloresRating } from './StarRating';
@@ -281,6 +281,169 @@ function TablaSucursales({ filas, totales }) {
   );
 }
 
+// ---------- anuncios de Meta ----------
+
+// Dato destacado sin recuadro propio (va adentro de una Seccion).
+function Cifra({ label, valor, detalle, variacion, mejorSiBaja, ayuda }) {
+  return (
+    <div className="min-w-0" title={ayuda}>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</div>
+      <div className="text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums truncate">{valor}</div>
+      {detalle && <div className="text-xs text-gray-500 dark:text-gray-400">{detalle}</div>}
+      <Variacion valor={variacion} mejorSiBaja={mejorSiBaja} />
+    </div>
+  );
+}
+
+const COLUMNAS_ANUNCIOS = [
+  { label: 'Consultas', fmt: f => num(f.consultas) },
+  { label: 'Clientes nuevos', fmt: f => num(f.clientesNuevos) },
+  { label: 'Respondidas', fmt: f => num(f.respondidas), detalle: f => porc(f.consultas ? (f.respondidas / f.consultas) * 100 : null) },
+  { label: 'Demora prom.', fmt: f => minutos(f.demoraPromedioMs) },
+  { label: 'Compraron', fmt: f => num(f.compraron) },
+  { label: 'Conversión', fmt: f => porc(f.conversion) },
+  { label: 'Monto', fmt: f => $(f.monto) },
+  { label: 'Ticket prom.', fmt: f => $(f.ticketPromedio) },
+  { label: 'Satisfacción', fmt: f => (f.satisfaccion == null ? '—' : `${num(f.satisfaccion, 1)} / 5`) }
+];
+
+// Una fila por anuncio; al pie, todos los anuncios juntos contra el resto de
+// las consultas, con las mismas columnas.
+function TablaAnuncios({ datos, onVer }) {
+  const celdas = (f) => COLUMNAS_ANUNCIOS.map(col => (
+    <td key={col.label} className="px-3 py-2 whitespace-nowrap tabular-nums text-right">
+      {col.fmt(f)}{col.detalle && <span className="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">{col.detalle(f)}</span>}
+    </td>
+  ));
+  const claseTh = 'px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 whitespace-nowrap';
+  return (
+    <div className="overflow-x-auto scrollbar-thin rounded-lg border border-gray-200 dark:border-gray-800">
+      <table className="w-full text-sm">
+        <thead className="bg-gray-50 dark:bg-gray-800/60">
+          <tr>
+            <th className={`${claseTh} text-left`}>Anuncio</th>
+            {COLUMNAS_ANUNCIOS.map(col => <th key={col.label} className={`${claseTh} text-right`}>{col.label}</th>)}
+            <th className={claseTh} aria-label="Ver los chats" />
+          </tr>
+        </thead>
+        <tbody>
+          {datos.porAnuncio.map(f => (
+            <tr key={f.clave} className="border-t border-gray-100 dark:border-gray-800 text-gray-700 dark:text-gray-300">
+              <td className="px-3 py-2 min-w-52 max-w-80 text-gray-800 dark:text-gray-100">
+                <span className="line-clamp-2" title={f.nombre}>{f.nombre}</span>
+                <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-gray-500 dark:text-gray-400">
+                  {f.id && <span className="whitespace-nowrap">ID {f.id}</span>}
+                  {f.url && <a href={f.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-teal-600 dark:text-teal-400 hover:underline">Publicación <ExternalLink size={10} /></a>}
+                </span>
+              </td>
+              {celdas(f)}
+              <td className="px-3 py-2 text-right">
+                {f.consultas > 0 && (
+                  <button onClick={() => onVer(`Consultas del anuncio: ${f.nombre}`, { anuncio: f.clave })} className="text-[11px] font-medium text-teal-600 dark:text-teal-400 hover:underline whitespace-nowrap">Ver</button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="bg-gray-50 dark:bg-gray-800/60 text-gray-900 dark:text-gray-100">
+          <tr className="border-t-2 border-gray-200 dark:border-gray-700 font-semibold">
+            <td className="px-3 py-2">Todos los anuncios</td>{celdas(datos.total)}<td />
+          </tr>
+          <tr className="border-t border-gray-200 dark:border-gray-700">
+            <td className="px-3 py-2">Resto de las consultas</td>{celdas(datos.resto)}<td />
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}
+
+// Consultas que llegaron tocando un anuncio (ver server/services/anuncios.js).
+// onVer(titulo, filtros) abre la lista de esos chats.
+function SeccionAnuncios({ datos, porDia, c, onVer }) {
+  const { total, variaciones } = datos;
+  const v = variaciones || {};
+  const subtitulo = 'flex items-center gap-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2';
+  const deTotal = (n) => porc(total.consultas ? (n / total.consultas) * 100 : null);
+  return (
+    <Seccion titulo="Clientes que vienen de anuncios" descripcion="Consultas de clientes que tocaron un anuncio de Facebook o Instagram. Se cuentan desde que el CRM empezó a registrarlo: las anteriores no se pueden identificar.">
+      {!datos.disponible ? (
+        <p className="text-xs text-amber-600 dark:text-amber-400">Falta correr supabase/conversations_anuncio.sql en Supabase para empezar a registrar los anuncios.</p>
+      ) : total.consultas === 0 && datos.porAnuncio.length === 0 ? (
+        <p className="text-xs text-gray-400 dark:text-gray-500">Todavía no llegó ninguna consulta desde un anuncio en este período.</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-x-4 gap-y-5">
+            <Cifra label="Consultas" valor={num(total.consultas)} detalle={`${porc(datos.pctConsultas)} del total`} variacion={v.consultas} />
+            <Cifra label="Clientes" valor={num(total.clientes)} detalle={`${num(total.clientesNuevos)} ${total.clientesNuevos === 1 ? 'nuevo' : 'nuevos'}`} variacion={v.clientes} ayuda="Nuevos: es la primera vez que escriben a la farmacia" />
+            <Cifra label="Respondidas" valor={num(total.respondidas)} detalle={`${num(total.sinResponder)} sin respuesta`} variacion={v.respondidas} ayuda="Consultas en las que una sucursal le escribió al cliente" />
+            <Cifra label="Demora" valor={minutos(total.demoraPromedioMs)} detalle="hasta que la toman" variacion={v.demoraPromedioMs} mejorSiBaja />
+            <Cifra label="Compraron" valor={num(total.compraron)} detalle={`${porc(total.conversion)} de las respondidas`} variacion={v.compraron} />
+            <Cifra label="Monto vendido" valor={$(total.monto)} detalle={`${$(total.ticketPromedio)} por pedido`} variacion={v.monto} />
+          </div>
+
+          <div className="grid lg:grid-cols-3 gap-5">
+            <div className="lg:col-span-2 min-w-0 space-y-5">
+              <div>
+                <h4 className={subtitulo}><Megaphone size={13} /> Consultas por día desde anuncios</h4>
+                <div className="h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={porDia} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                      <CartesianGrid stroke={c.grilla} strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="dia" {...ejes(c)} minTickGap={16} />
+                      <YAxis {...ejes(c)} allowDecimals={false} />
+                      <Tooltip {...estiloTooltip(c)} formatter={(n, _, item) => [`${num(n)} de ${num(item.payload.consultas)} consultas`, 'Desde anuncios']} />
+                      <Line type="monotone" dataKey="consultasAnuncios" name="Desde anuncios" stroke={c.una} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+              <div>
+                <h4 className={subtitulo}><Clock size={13} /> A qué hora llegan</h4>
+                <div className="h-48">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={datos.porHora.map(h => ({ ...h, label: `${h.hora}h` }))} margin={{ top: 4, right: 12, left: -12, bottom: 0 }}>
+                      <CartesianGrid stroke={c.grilla} strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="label" {...ejes(c)} interval={2} />
+                      <YAxis {...ejes(c)} allowDecimals={false} />
+                      <Tooltip {...estiloTooltip(c)} cursor={{ fill: c.grilla, opacity: 0.4 }} formatter={(n) => [num(n), 'Desde anuncios']} />
+                      <Bar dataKey="consultas" fill={c.una} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-5">
+              <div>
+                <h4 className={subtitulo}><Headset size={13} /> Qué pasó con esas consultas</h4>
+                <BarrasLista
+                  color={c.una}
+                  anchoEtiqueta="w-28"
+                  filas={[
+                    { label: 'Llegaron', valor: total.consultas, onVer: () => onVer('Consultas que llegaron por anuncios', { anuncio: 'todos' }) },
+                    { label: 'Respondidas', valor: total.respondidas, extra: deTotal(total.respondidas), onVer: () => onVer('Consultas de anuncios respondidas', { anuncio: 'todos', respondida: true }) },
+                    { label: 'Sin respuesta', valor: total.sinResponder, extra: deTotal(total.sinResponder), onVer: () => onVer('Consultas de anuncios sin respuesta de una sucursal', { anuncio: 'todos', respondida: false }) },
+                    { label: 'Compraron', valor: total.compraron, extra: deTotal(total.compraron), onVer: () => onVer('Consultas de anuncios que compraron', { anuncio: 'todos', compro: true }) }
+                  ]}
+                />
+              </div>
+              <div>
+                <h4 className={subtitulo}><Store size={13} /> Sucursal que las tiene</h4>
+                <BarrasLista color={c.una} anchoEtiqueta="w-40" filas={datos.porSucursal.map(s => ({ label: s.nombre, valor: s.consultas }))} />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h4 className={subtitulo}>Resultado de cada anuncio</h4>
+            <TablaAnuncios datos={datos} onVer={onVer} />
+          </div>
+        </>
+      )}
+    </Seccion>
+  );
+}
+
 // ---------- panel ----------
 
 export default function PanelEstadisticas() {
@@ -463,6 +626,11 @@ export default function PanelEstadisticas() {
               </div>
             </div>
           </Seccion>
+
+          {/* Anuncios de Meta */}
+          {datos.anuncios && (
+            <SeccionAnuncios datos={datos.anuncios} porDia={porDia} c={c} onVer={(title, filtros) => setBucket({ title, filtros })} />
+          )}
 
           {/* Mapa de calor de compras (con su propio período) */}
           <Suspense fallback={<div className="text-sm text-gray-400 py-6 text-center">Cargando mapa...</div>}>

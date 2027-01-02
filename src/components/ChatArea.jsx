@@ -10,6 +10,7 @@ import { tagMessage } from '../lib/tagMessage';
 import HistoryPanel from './HistoryPanel';
 import OrderHistoryPanel from './OrderHistoryPanel';
 import { STATUS_BADGES } from './Sidebar';
+import MarcaAnuncio from './MarcaAnuncio';
 import CloseChatModal from './CloseChatModal';
 import ReturnToQueueModal from './ReturnToQueueModal';
 import MessageBubble, { CitaMensaje } from './MessageBubble';
@@ -728,6 +729,7 @@ export default function ChatArea({
                 <h2 className="font-bold text-gray-900 dark:text-gray-100 truncate" title={activeConversation.real_name || activeConversation.client_name || undefined}>{recortarNombre(activeConversation.real_name || activeConversation.client_name)}</h2>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{formatPhone(activeConversation.client_phone)}</p>
               </div>
+              <MarcaAnuncio anuncio={activeConversation.anuncio} className="shrink-0" />
             </div>
 
             {showExpiryBadge && (

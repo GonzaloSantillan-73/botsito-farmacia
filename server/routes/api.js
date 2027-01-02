@@ -88,7 +88,7 @@ router.get('/metrics/detalle', async (req, res) => {
     admin: req.admin || null
   });
   try {
-    const { startDate, endDate, saleStatus, rating, productRating, derivada, sucursalId, calificadas } = req.query;
+    const { startDate, endDate, saleStatus, rating, productRating, derivada, sucursalId, calificadas, anuncio, respondida, compro } = req.query;
     const paramsDetalle = {
       startDate,
       endDate,
@@ -98,7 +98,11 @@ router.get('/metrics/detalle', async (req, res) => {
       calificadas: ['atencion', 'producto'].includes(calificadas) ? calificadas : undefined,
       rating: rating != null && rating !== '' ? Number(rating) : undefined,
       productRating: productRating != null && productRating !== '' ? Number(productRating) : undefined,
-      derivada: derivada != null && derivada !== '' ? derivada === 'true' : undefined
+      derivada: derivada != null && derivada !== '' ? derivada === 'true' : undefined,
+      // Consultas que llegaron por un anuncio: 'todos' o la clave de uno.
+      anuncio: typeof anuncio === 'string' && anuncio ? anuncio : undefined,
+      respondida: respondida != null && respondida !== '' ? respondida === 'true' : undefined,
+      compro: compro === 'true'
     };
     console.log('📡 [DEBUG-ROUTES-API] Llamando obtenerDetalleConsultas en /metrics/detalle:', paramsDetalle);
     const filas = await obtenerDetalleConsultas(paramsDetalle);
@@ -113,7 +117,7 @@ router.get('/metrics/detalle', async (req, res) => {
 });
 
 // Exporta todas las métricas en un Excel de varias hojas (Resumen, Detalle de
-// consultas, Por sucursal, Por día, Mensajes, Días y horarios, Ventas para
+// consultas, Por sucursal, Anuncios, Por día, Mensajes, Días y horarios, Ventas para
 // revisar; ver generarExportMetricas en exportCompleto.js).
 router.get("/export/metrics", async (req, res) => {
   try {
@@ -585,7 +589,8 @@ router.post('/conversations/:id/take', requireAuth, blockAdminRole, async (req, 
 // que se edita, Métricas usa estos datos y deja de sumar los pedidos del
 // Cotizador de esta consulta (ver metricasPanel.js y metricsDetalle.js).
 // Necesita supabase/venta_editada_admin.sql.
-const RESULTADOS_VENTA = ['concretada', 'no_concretada', 'otra'];
+// 'no_concretada' ya no se puede elegir: queda sólo en consultas viejas.
+const RESULTADOS_VENTA = ['concretada', 'otra'];
 router.put('/conversations/:id/venta', requireAuth, requireAdminRole, async (req, res) => {
   const { id } = req.params;
   const { saleStatus, subtotal, envio } = req.body || {};

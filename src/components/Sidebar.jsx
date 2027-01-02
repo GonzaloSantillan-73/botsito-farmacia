@@ -10,6 +10,7 @@ import { tomarConsulta } from '../lib/tomarConsulta';
 import { esperaVencida, respuestaVencida } from '../lib/alertas';
 import { confirmDialog, alertDialog } from '../lib/dialogService';
 import { renderWhatsAppText } from '../lib/whatsappFormat';
+import MarcaAnuncio from './MarcaAnuncio';
 
 // Formatea milisegundos transcurridos con precisión progresiva: segundos
 // (00s) mientras dure menos de un minuto, minutos:segundos (01:00m) mientras
@@ -494,6 +495,7 @@ export default function Sidebar({
                       ? new Date(conv.updated_at).toLocaleString([], { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
                       : new Date(conv.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
+                  <MarcaAnuncio anuncio={conv.anuncio} />
                   {noLeidos > 0 && (
                     <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold leading-none">
                       {noLeidos > 99 ? '99+' : noLeidos}

@@ -1,6 +1,7 @@
 import { supabase } from '../supabase.js';
 import { traerTodasLasPaginas, traerPorGruposDeIds } from './consultasEnGrupos.js';
-import { getModoPrueba } from './appConfig.js';
+import { filtroNumeroDePrueba } from './appConfig.js';
+import { traerConsultasDeAnuncios, claveAnuncio, nombreAnuncio } from './anuncios.js';
 
 // Panel de Métricas y Estadísticas (etapa 2): todos los números de las
 // secciones Resumen, Mensajes, Ventas, Clientes, Atención y Comparativa por
@@ -20,6 +21,9 @@ import { getModoPrueba } from './appConfig.js';
 // - El número de prueba (Configuración → Número de prueba) queda afuera.
 // - La sucursal de una consulta es la que la tiene asignada al final; la de un
 //   mensaje, la del momento en que se mandó.
+// - Anuncios: consultas con conversations.anuncio (ver anuncios.js). Un pedido es
+//   de un anuncio si su consulta llegó por él, aunque haya empezado antes del
+//   rango: así anuncios + resto da siempre el total del panel.
 
 const OFFSET_AR_MS = 3 * 60 * 60 * 1000;
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -204,9 +208,37 @@ export const tipoEnvio = (p) => {
   return 'sin_costo';
 };
 
+// Resultados de un grupo de consultas (las de anuncios, las de un anuncio
+// puntual, el resto): cuántas llegaron, si las respondieron y cuánto vendieron.
+const resumirGrupo = ({ consultas, pedidos, ventasSinPedido, conAgente, conVenta, primeraConsulta = null }) => {
+  const respondidas = consultas.filter(c => conAgente.has(c.id));
+  const monto = pedidos.reduce((a, p) => a + Number(p.total || 0), 0) + ventasSinPedido.reduce((a, c) => a + Number(c.sale_amount), 0);
+  const cantidadPedidos = pedidos.length + ventasSinPedido.length;
+  const ratings = consultas.filter(c => c.rating != null).map(c => Number(c.rating));
+  return {
+    consultas: consultas.length,
+    clientes: new Set(consultas.map(c => ultimos10(c.client_phone))).size,
+    // Clientes cuya primera consulta de todas es una de este grupo.
+    clientesNuevos: primeraConsulta
+      ? new Set(consultas.filter(c => primeraConsulta[c.client_phone] === c.created_at).map(c => ultimos10(c.client_phone))).size
+      : null,
+    respondidas: respondidas.length,
+    sinResponder: consultas.length - respondidas.length,
+    compraron: consultas.filter(c => conVenta.has(c.id)).length,
+    pedidos: cantidadPedidos,
+    monto,
+    ticketPromedio: cantidadPedidos > 0 ? monto / cantidadPedidos : null,
+    conversion: pct(respondidas.filter(c => conVenta.has(c.id)).length, respondidas.length),
+    demoraPromedioMs: promedio(consultas.map(c => (c.demora_inicial_ms != null ? Number(c.demora_inicial_ms) : null))),
+    satisfaccion: promedio(ratings),
+    calificaciones: ratings.length
+  };
+};
+
 // Todos los números de un período. `detalle=false` calcula sólo el resumen
 // (para el período anterior, que sólo se usa para la variación %).
-const calcularPeriodo = async ({ startDate, endDate, esPrueba, sucursales, detalle = true }) => {
+// `anuncios`: lo que devuelve traerConsultasDeAnuncios.
+const calcularPeriodo = async ({ startDate, endDate, esPrueba, sucursales, anuncios, detalle = true }) => {
   const [conversacionesTodas, pedidosTodos, { filas: mensajesTodos, desdeRegistro }, ventasEditadas] = await Promise.all([
     traerConversaciones(startDate, endDate),
     traerPedidos(startDate, endDate),
@@ -244,7 +276,15 @@ const calcularPeriodo = async ({ startDate, endDate, esPrueba, sucursales, detal
     // con el bot (horarios, etc.) no cuentan, porque no había nada que vender.
     conversion: pct(atendidasPorSucursal.filter(c => conVenta.has(c.id)).length, atendidasPorSucursal.length)
   };
-  if (!detalle) return { resumen };
+
+  const anuncioDe = (idConsulta) => anuncios.porConsulta[idConsulta] || null;
+  const base = { conAgente, conVenta };
+  const deAnuncios = {
+    consultas: conversaciones.filter(c => anuncioDe(c.id)),
+    pedidos: pedidos.filter(p => anuncioDe(p.conversation_id)),
+    ventasSinPedido: ventasSinPedido.filter(c => anuncioDe(c.id))
+  };
+  if (!detalle) return { resumen, resumenAnuncios: resumirGrupo({ ...base, ...deAnuncios }) };
 
   // ---- Mensajes -------------------------------------------------------------
   const nombreSucursal = (id, guardado) => guardado || sucursales[id] || (id ? 'Sucursal eliminada' : 'Sin tomar (nadie la atendió)');
@@ -266,10 +306,11 @@ const calcularPeriodo = async ({ startDate, endDate, esPrueba, sucursales, detal
   const dias = {};
   const dia = (iso) => {
     const f = fechaLocal(iso);
-    dias[f] = dias[f] || { fecha: f, consultas: 0, mensajesBot: 0, mensajesSucursal: 0, monto: 0 };
+    dias[f] = dias[f] || { fecha: f, consultas: 0, consultasAnuncios: 0, mensajesBot: 0, mensajesSucursal: 0, monto: 0 };
     return dias[f];
   };
   conversaciones.forEach(c => { dia(c.created_at).consultas += 1; });
+  deAnuncios.consultas.forEach(c => { dia(c.created_at).consultasAnuncios += 1; });
   bot.forEach(m => { dia(m.created_at).mensajesBot += 1; });
   sucursal.forEach(m => { dia(m.created_at).mensajesSucursal += 1; });
   pedidos.forEach(p => { dia(p.confirmed_at).monto += Number(p.total || 0); });
@@ -329,6 +370,29 @@ const calcularPeriodo = async ({ startDate, endDate, esPrueba, sucursales, detal
   conversaciones.forEach(c => {
     porHora[horaLocal(c.created_at)].consultas += 1;
     porDiaSemana[diaSemanaLocal(c.created_at)].consultas += 1;
+  });
+
+  // ---- Anuncios de Meta -----------------------------------------------------------
+  const conPrimera = { ...base, primeraConsulta };
+  const porAnuncio = {};
+  const grupoDeAnuncio = (idConsulta) => {
+    const a = anuncioDe(idConsulta);
+    const clave = claveAnuncio(a);
+    porAnuncio[clave] = porAnuncio[clave] || { clave, anuncio: a, consultas: [], pedidos: [], ventasSinPedido: [] };
+    // El nombre y el link que se muestran son los del último mensaje (el
+    // título de un anuncio se puede cambiar en Meta).
+    if ((a.fecha || '') > (porAnuncio[clave].anuncio.fecha || '')) porAnuncio[clave].anuncio = a;
+    return porAnuncio[clave];
+  };
+  deAnuncios.consultas.forEach(c => grupoDeAnuncio(c.id).consultas.push(c));
+  deAnuncios.pedidos.forEach(p => grupoDeAnuncio(p.conversation_id).pedidos.push(p));
+  deAnuncios.ventasSinPedido.forEach(c => grupoDeAnuncio(c.id).ventasSinPedido.push(c));
+  const consultasPorSucursal = {};
+  const anunciosPorHora = Array.from({ length: 24 }, (_, hora) => ({ hora, consultas: 0 }));
+  deAnuncios.consultas.forEach(c => {
+    const nombre = nombreSucursal(c.sucursal_id);
+    consultasPorSucursal[nombre] = (consultasPorSucursal[nombre] || 0) + 1;
+    anunciosPorHora[horaLocal(c.created_at)].consultas += 1;
   });
 
   // ---- Comparativa por sucursal -------------------------------------------------
@@ -422,33 +486,51 @@ const calcularPeriodo = async ({ startDate, endDate, esPrueba, sucursales, detal
       porHora,
       porDiaSemana
     },
+    anuncios: {
+      disponible: anuncios.disponible,
+      total: resumirGrupo({ ...conPrimera, ...deAnuncios }),
+      resto: resumirGrupo({
+        ...conPrimera,
+        consultas: conversaciones.filter(c => !anuncioDe(c.id)),
+        pedidos: pedidos.filter(p => !anuncioDe(p.conversation_id)),
+        ventasSinPedido: ventasSinPedido.filter(c => !anuncioDe(c.id))
+      }),
+      pctConsultas: pct(deAnuncios.consultas.length, conversaciones.length),
+      porAnuncio: Object.values(porAnuncio).map(({ clave, anuncio, ...grupo }) => ({
+        clave, id: anuncio.id || null, nombre: nombreAnuncio(anuncio), url: anuncio.url || null,
+        ...resumirGrupo({ ...conPrimera, ...grupo })
+      })).sort((a, b) => b.consultas - a.consultas || a.nombre.localeCompare(b.nombre)),
+      porSucursal: Object.entries(consultasPorSucursal).map(([nombre, consultas]) => ({ nombre, consultas })).sort((a, b) => b.consultas - a.consultas),
+      porHora: anunciosPorHora
+    },
     porDia,
     porSucursal
   };
 };
 
 export const obtenerPanelMetricas = async ({ startDate, endDate } = {}) => {
-  const [modoPrueba, { data: sucursalesData, error: sucError }] = await Promise.all([
-    getModoPrueba(),
-    supabase.from('sucursales').select('id, nombre')
+  // El número de prueba queda afuera de las métricas.
+  const [esPrueba, { data: sucursalesData, error: sucError }, anuncios] = await Promise.all([
+    filtroNumeroDePrueba(),
+    supabase.from('sucursales').select('id, nombre'),
+    traerConsultasDeAnuncios()
   ]);
   if (sucError) throw sucError;
   const sucursales = Object.fromEntries((sucursalesData || []).map(s => [s.id, s.nombre]));
-  // El número de prueba queda afuera de las métricas (aunque el modo prueba
-  // esté apagado, si hay un número cargado es el del administrador).
-  const telPrueba = ultimos10(modoPrueba?.telefono);
-  const esPrueba = (tel) => telPrueba.length === 10 && ultimos10(tel) === telPrueba;
 
   const anteriorRango = periodoAnterior(startDate, endDate);
   const [actual, anterior] = await Promise.all([
-    calcularPeriodo({ startDate, endDate, esPrueba, sucursales }),
-    anteriorRango ? calcularPeriodo({ ...anteriorRango, esPrueba, sucursales, detalle: false }) : null
+    calcularPeriodo({ startDate, endDate, esPrueba, sucursales, anuncios }),
+    anteriorRango ? calcularPeriodo({ ...anteriorRango, esPrueba, sucursales, anuncios, detalle: false }) : null
   ]);
 
   // Las métricas que ya son un porcentaje (conversión) se comparan en puntos
   // (23,5% contra 28,5% = -5 pts), no en % relativo, que confundía.
   const variaciones = anterior
     ? Object.fromEntries(Object.keys(actual.resumen).map(k => [k, METRICAS_EN_PUNTOS.has(k) ? diferenciaPuntos(actual.resumen[k], anterior.resumen[k]) : variacion(actual.resumen[k], anterior.resumen[k])]))
+    : null;
+  const variacionesAnuncios = anterior
+    ? Object.fromEntries(['consultas', 'clientes', 'respondidas', 'compraron', 'monto', 'demoraPromedioMs'].map(k => [k, variacion(actual.anuncios.total[k], anterior.resumenAnuncios[k])]))
     : null;
 
   return {
@@ -461,6 +543,7 @@ export const obtenerPanelMetricas = async ({ startDate, endDate } = {}) => {
     ventas: actual.ventas,
     clientes: actual.clientes,
     atencion: actual.atencion,
+    anuncios: { ...actual.anuncios, variaciones: variacionesAnuncios },
     porDia: actual.porDia,
     porSucursal: actual.porSucursal
   };

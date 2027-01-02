@@ -13,7 +13,7 @@ import { confirmDialog, alertDialog } from '../lib/dialogService';
 import OrderStatusPanel from './OrderStatusPanel';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import { recortarNombre } from '../lib/recortarNombre';
-import DatosConsultaPanel from './DatosConsulta';
+import DatosConsultaPanel, { BloqueAnuncio } from './DatosConsulta';
 import { CampoCantidad, CampoDescuento, PrecioConDescuento, hayDescuento, anchoNumero, SIN_FLECHAS, CantidadItem, AvisoUnidades, AvisoCantidad } from './CamposProducto';
 import { leerCantidad, textoCantidad, precioDe, descuentoDe, comboAplicado } from './unidades';
 import TiradorAncho, { useAnchoPanel } from './TiradorAncho';
@@ -547,6 +547,9 @@ export default function ValidationPanel({
       </div>
       <div className="flex-1 overflow-y-auto scrollbar-thin">
         {mostrarDatosConsulta && activeConversation && <DatosConsultaPanel conversation={activeConversation} />}
+        {!mostrarDatosConsulta && activeConversation?.anuncio && (
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800"><BloqueAnuncio anuncio={activeConversation.anuncio} /></div>
+        )}
         {/* La validación de receta dispara un mensaje automático al cliente
             (aprobada/rechazada) por /api/messages/send, bloqueado para el
             admin en el backend: por eso queda fuera de su vista, igual que

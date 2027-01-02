@@ -6,6 +6,7 @@ import { findOrCreateSession, TERMINAL_STATUSES } from '../services/sessionManag
 import { getConversationAwaitingRating, isValidRatingReply, normalizarRespuestaRating, guardarCalificacionAtencion, guardarCalificacionProducto, descartarEncuestaPendiente, getConversacionRecienDespedida } from '../services/ratingSurvey.js';
 import { analizarPdf, esDocumentoPdf } from '../services/pdfSecurity.js';
 import { coordenadasDeMensajeEntrante, guardarUltimaUbicacion } from '../services/ubicacionCliente.js';
+import { anuncioDeMensaje, guardarAnuncio } from '../services/anuncios.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -243,6 +244,8 @@ router.post('/', async (req, res) => {
         const rawTextForRating = messageType === 'text'
           ? waMessage.text.body
           : (esToqueDeLista ? waMessage.interactive.list_reply.id : null);
+        // Datos del anuncio de Meta si el cliente escribió desde uno (o null).
+        const anuncio = anuncioDeMensaje(waMessage);
         const pendingRatingConv = botonera.estado === 'usado' ? null : await getConversationAwaitingRating(clientPhone);
         // La lista de una encuesta sólo califica esa misma consulta: tocar la
         // lista de una encuesta vieja (que el cliente dejó sin responder) no
@@ -253,7 +256,8 @@ router.post('/', async (req, res) => {
         // Sin encuesta pendiente: si hace menos de 3 min se le mandó la
         // despedida de la encuesta, el mensaje (ej. "gracias igualmente") se
         // guarda en esa consulta cerrada y el bot no responde ni abre otra.
-        const convRecienDespedida = (pendingRatingConv || botonera.estado === 'usado') ? null : await getConversacionRecienDespedida(clientPhone);
+        // Si viene de un anuncio no es un saludo: es una consulta nueva.
+        const convRecienDespedida = (pendingRatingConv || botonera.estado === 'usado' || anuncio) ? null : await getConversacionRecienDespedida(clientPhone);
 
         if (botonera.estado === 'usado') {
           conversationId = botonera.conversationId;
@@ -543,6 +547,9 @@ router.post('/', async (req, res) => {
              console.log(`[WEBHOOK] ✅ last_message actualizado correctamente:`, updateData);
           }
         }
+
+        // Sin esperar: la respuesta del bot no depende de esta marca.
+        if (anuncio && !isRatingReply && !ignorarBotonUsado) guardarAnuncio(conversationId, anuncio);
         
         console.log(`[WEBHOOK - POST /] ==> ✅ FIN PROCESAMIENTO EXITOSO DEL EVENTO`);
         console.log(`======================================================\n`);

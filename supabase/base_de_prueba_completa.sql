@@ -125,7 +125,8 @@ CREATE TABLE IF NOT EXISTS public.conversations (
     ultimo_traspaso TEXT CONSTRAINT conversations_ultimo_traspaso_check
         CHECK (ultimo_traspaso IS NULL OR ultimo_traspaso IN ('derivado', 'devuelto')),
     demora_inicial_ms BIGINT,
-    motivo_cierre TEXT
+    motivo_cierre TEXT,
+    anuncio JSONB -- { id, titulo, texto, url, tipo, fecha } (supabase/conversations_anuncio.sql)
 );
 
 CREATE TABLE IF NOT EXISTS public.messages (

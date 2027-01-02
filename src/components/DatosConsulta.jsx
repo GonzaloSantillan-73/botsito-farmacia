@@ -4,6 +4,7 @@ import { adminFetch, isAdminRole } from '../lib/adminAuth';
 import { withSucursalesHistorial } from '../lib/clientUtils';
 import { SALE_STATUS_BADGES } from './Sidebar';
 import StarRating from './StarRating';
+import MarcaAnuncio from './MarcaAnuncio';
 import { useSucursalesDeMensajes } from '../lib/useSucursalesDeMensajes';
 import { formatMoney, formatEnvio, formatDuracion } from './SortableDetailTable';
 
@@ -28,6 +29,27 @@ function Bloque({ titulo, accion = null, children }) {
     </div>
   );
 }
+
+// Anuncio de Facebook o Instagram por el que llegó la consulta. Lo usan los
+// datos de la consulta (abajo) y la columna derecha de un chat en curso
+// (ValidationPanel.jsx).
+export function BloqueAnuncio({ anuncio }) {
+  return (
+    <Bloque titulo="Anuncio por el que llegó" accion={<MarcaAnuncio anuncio={anuncio} />}>
+      <p className="pt-1 text-sm font-medium text-gray-900 dark:text-gray-100 wrap-break-word">{anuncio.titulo || 'Sin título'}</p>
+      {anuncio.texto && <p className="pt-1 pb-2 text-xs text-gray-500 dark:text-gray-400 whitespace-pre-line wrap-break-word line-clamp-4" title={anuncio.texto}>{anuncio.texto}</p>}
+      {anuncio.id && <Dato label="ID del anuncio"><span className="break-all">{anuncio.id}</span></Dato>}
+      {anuncio.url && (
+        <Dato label="Publicación"><a href={anuncio.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-teal-600 dark:text-teal-400 hover:underline">Ver <ExternalLink size={12} /></a></Dato>
+      )}
+    </Bloque>
+  );
+}
+
+// Resultados que el admin puede elegir al corregir una venta. "Venta No
+// Concretada" ya no se usa: queda en SALE_STATUS_BADGES sólo para que se lean
+// las consultas viejas que la tienen.
+const RESULTADOS_ELEGIBLES = ['concretada', 'otra'];
 
 // Todo lo que no se ve en el chat de una consulta: inicio, demora, duración,
 // mensajes, sucursales que la atendieron, calificaciones y venta. `c` tiene
@@ -60,7 +82,10 @@ export function DatosConsultaContenido({ c, editable = false, onActualizada }) {
         {sucursalesMsj.conteo.map(s => (
           <Dato key={s.nombre} label={<span className="pl-3">· {s.nombre}</span>}>{s.cantidad} {s.cantidad === 1 ? 'mensaje' : 'mensajes'}</Dato>
         ))}
+        {!c.anuncio && <Dato label="Origen">Sin anuncio registrado</Dato>}
       </Bloque>
+
+      {c.anuncio && <BloqueAnuncio anuncio={c.anuncio} />}
 
       <Bloque titulo="Sucursales que la atendieron">
         {sucursalesQueAtendieron == null ? (
@@ -130,7 +155,8 @@ const escribirMonto = (n) => (n == null ? '' : Number(n).toLocaleString('es-AR',
 
 function EditorVenta({ c, onCancelar, onGuardada }) {
   const valorInicial = escribirMonto;
-  const [resultado, setResultado] = useState(c.saleStatus || 'concretada');
+  // Una consulta vieja con un resultado que ya no se usa empieza sin elegir.
+  const [resultado, setResultado] = useState(!c.saleStatus ? 'concretada' : RESULTADOS_ELEGIBLES.includes(c.saleStatus) ? c.saleStatus : '');
   // Si sólo hay total (venta cargada sin el Cotizador), se usa como subtotal.
   const [subtotal, setSubtotal] = useState(valorInicial(c.subtotal ?? (c.costoEnvio == null ? c.montoTotal : null)));
   const [envio, setEnvio] = useState(valorInicial(c.costoEnvio));
@@ -144,6 +170,7 @@ function EditorVenta({ c, onCancelar, onGuardada }) {
 
   const guardar = async () => {
     setError('');
+    if (!resultado) { setError('Elegí el resultado.'); return; }
     if (esVenta && subtotalNum == null) { setError('Completá el subtotal.'); return; }
     if (esVenta && Number.isNaN(subtotalNum)) { setError('El subtotal no es válido. Escribilo así: 4.933 o 4933.'); return; }
     if (esVenta && Number.isNaN(envioNum)) { setError('El envío no es válido. Escribilo así: 2.000 o 2000.'); return; }
@@ -171,7 +198,8 @@ function EditorVenta({ c, onCancelar, onGuardada }) {
         <label className="block text-xs text-gray-500 dark:text-gray-400">
           Resultado
           <select value={resultado} onChange={(e) => { setResultado(e.target.value); }} className={`${claseCampo} mt-1`}>
-            {Object.entries(SALE_STATUS_BADGES).map(([valor, { label }]) => <option key={valor} value={valor}>{label}</option>)}
+            {!resultado && <option value="">Elegí el resultado</option>}
+            {RESULTADOS_ELEGIBLES.map(valor => <option key={valor} value={valor}>{SALE_STATUS_BADGES[valor].label}</option>)}
           </select>
         </label>
         {esVenta && (
@@ -190,7 +218,7 @@ function EditorVenta({ c, onCancelar, onGuardada }) {
             </div>
           </>
         )}
-        {!esVenta && (
+        {resultado && !esVenta && (
           <p className="text-xs text-gray-500 dark:text-gray-400">Sin venta: se borran el subtotal, el envío y el total de esta consulta.</p>
         )}
         <p className="text-[11px] text-gray-400 dark:text-gray-500">Desde que se guarda, Métricas usa estos datos en lugar de lo que se cargó en el Cotizador.</p>

@@ -181,6 +181,14 @@ export const getModoPrueba = async () => {
   return { ...MODO_PRUEBA_DEFAULT, ...(data?.value && typeof data.value === 'object' ? data.value : {}) };
 };
 
+// Función que dice si un teléfono es el número de prueba. Las métricas lo dejan
+// afuera aunque el modo prueba esté apagado: si hay un número cargado, es el
+// del administrador.
+export const filtroNumeroDePrueba = async () => {
+  const telPrueba = ultimos10Digitos((await getModoPrueba())?.telefono);
+  return (telefono) => telPrueba.length === 10 && ultimos10Digitos(telefono) === telPrueba;
+};
+
 export const setModoPrueba = async (cfg) => {
   const modo = {
     activo: !!cfg?.activo,

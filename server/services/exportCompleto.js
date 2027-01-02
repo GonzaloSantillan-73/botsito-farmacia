@@ -3,6 +3,7 @@ import { traerTodasLasPaginas, traerPorGruposDeIds } from './consultasEnGrupos.j
 import { resolverNombresPorTelefono } from './clientes.js';
 import { obtenerDetalleConsultas } from './metricsDetalle.js';
 import { obtenerPanelMetricas } from './metricasPanel.js';
+import { nombreAnuncio } from './anuncios.js';
 import { sheetsToXlsxBuffer } from './xlsxExport.js';
 
 // Exportaciones completas de Configuración > Exportar datos (sólo admin):
@@ -201,6 +202,9 @@ export const generarExportChats = async ({ startDate, endDate }) => {
     { label: 'Sucursales que escribieron', value: r => [...(r.a?.sucursalesQueEscribieron || [])].join(', ') },
     { label: 'Derivada por', align: 'center', value: r => r.c.derivado_por_sucursal_nombre || nombreSuc(r.c.derivado_por_sucursal_id) },
     { label: 'Devuelta a la cola por', align: 'center', value: r => nombreSuc(r.c.devuelta_por_sucursal_id) },
+    { label: 'Vino por un anuncio', align: 'center', value: r => siNo(r.c.anuncio) },
+    { label: 'Anuncio', value: r => (r.c.anuncio ? nombreAnuncio(r.c.anuncio) : '') },
+    { label: 'ID del anuncio', align: 'center', value: r => r.c.anuncio?.id || '' },
     { label: 'Demora inicial (min)', align: 'center', value: r => minutos(r.c.demora_inicial_ms) },
     { label: 'Msjs cliente', align: 'center', value: r => r.a?.cliente ?? 0 },
     { label: 'Msjs bot', align: 'center', value: r => r.a?.bot ?? 0 },
@@ -311,6 +315,9 @@ export const generarExportMetricas = async ({ startDate, endDate }) => {
     { label: 'N.º de consulta del cliente', align: 'center', value: r => numeroConsulta[r.id] || '' },
     { label: 'Cliente nuevo', align: 'center', value: r => siNo(numeroConsulta[r.id] === 1) },
     { label: 'Ubicación del cliente', link: true, value: r => linkMaps(f(r).ubicacion_lat, f(r).ubicacion_lng) },
+    { label: 'Vino por un anuncio', align: 'center', value: r => siNo(r.anuncio) },
+    { label: 'Anuncio', value: r => r.anuncio?.nombre || '' },
+    { label: 'ID del anuncio', align: 'center', value: r => r.anuncio?.id || '' },
     { label: 'Estado', align: 'center', value: r => ESTADOS_CONSULTA[r.status] || r.status },
     { label: 'Motivo de cierre', value: r => MOTIVOS_CIERRE[c(r).motivo_cierre] || '' },
     { label: 'Primera sucursal que la tomó', align: 'center', value: r => nombreSuc(c(r).primera_sucursal_id) },
@@ -413,6 +420,7 @@ export const generarExportMetricas = async ({ startDate, endDate }) => {
     { label: 'Fecha', align: 'center', value: d => d.fecha.split('-').reverse().join('/') },
     { label: 'Día', align: 'center', value: d => DIAS_SEMANA[new Date(`${d.fecha}T12:00:00Z`).getUTCDay()] },
     { label: 'Consultas', align: 'center', value: d => d.consultas },
+    { label: 'Consultas por anuncios', align: 'center', value: d => d.consultasAnuncios },
     { label: 'Mensajes del bot', align: 'center', value: d => d.mensajesBot },
     { label: 'Mensajes de sucursales', align: 'center', value: d => d.mensajesSucursal },
     { label: 'Monto vendido', align: 'center', numFmt: PESOS, value: d => dosDec(d.monto) }
@@ -436,10 +444,34 @@ export const generarExportMetricas = async ({ startDate, endDate }) => {
 
   const revisar = filas.filter(paraRevisar);
 
+  // Una fila por anuncio de Meta, más el total y el resto de las consultas.
+  const colAnuncios = [
+    { label: 'Anuncio', width: 45, value: a => a.nombre },
+    { label: 'ID del anuncio', align: 'center', value: a => a.id || '' },
+    { label: 'Link', link: true, value: a => a.url || '' },
+    { label: 'Consultas', align: 'center', value: a => a.consultas },
+    { label: 'Clientes', align: 'center', value: a => a.clientes },
+    { label: 'Clientes nuevos', align: 'center', value: a => a.clientesNuevos },
+    { label: 'Respondidas por una sucursal', align: 'center', value: a => a.respondidas },
+    { label: 'Sin respuesta de una sucursal', align: 'center', value: a => a.sinResponder },
+    { label: 'Demora promedio (min)', align: 'center', value: a => minutos(a.demoraPromedioMs) },
+    { label: 'Compraron', align: 'center', value: a => a.compraron },
+    { label: 'Conversión (%)', align: 'center', value: a => dosDec(a.conversion) },
+    { label: 'Monto vendido', align: 'center', numFmt: PESOS, value: a => dosDec(a.monto) },
+    { label: 'Ticket promedio', align: 'center', numFmt: PESOS, value: a => dosDec(a.ticketPromedio) },
+    { label: 'Satisfacción (1 a 5)', align: 'center', value: a => dosDec(a.satisfaccion) }
+  ];
+  const filasAnuncios = [
+    ...panel.anuncios.porAnuncio,
+    { nombre: 'TODOS LOS ANUNCIOS', ...panel.anuncios.total },
+    { nombre: 'RESTO DE LAS CONSULTAS', ...panel.anuncios.resto }
+  ];
+
   return sheetsToXlsxBuffer([
     { name: 'Resumen', columns: colResumen, rows: resumen },
     { name: 'Detalle de consultas', columns: colDetalle, rows: filas },
     { name: 'Por sucursal', columns: colSucursales, rows: filasSucursales },
+    { name: 'Anuncios', columns: colAnuncios, rows: filasAnuncios },
     { name: 'Por día', columns: colDias, rows: panel.porDia },
     { name: 'Mensajes', columns: colMensajes, rows: mensajesFilas },
     { name: 'Días y horarios', columns: colMensajes, rows: horarios },
